@@ -14,7 +14,9 @@ kotlin {
 }
 
 dependencies {
-    implementation(libs.okhttp)
+    // api(): app sees OkHttpClient in SingleStreamDownloader's constructor
+    // signature (fixes classpath warning in DownloadViewModel).
+    api(libs.okhttp)
     implementation(libs.kotlinx.coroutines.core)
 
     testImplementation(libs.junit)

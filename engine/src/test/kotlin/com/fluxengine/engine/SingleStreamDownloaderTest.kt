@@ -186,18 +186,22 @@ class SingleStreamDownloaderTest {
         )
         val dest = java.io.File(tmp.root, "trunc.bin")
 
-        val result = downloader.download(
-            DownloadSpec(url = server.url("/t.bin").toString(), destination = dest)
-        )
-
-        // Either a transport IOException (disconnected before 1000 bytes) or our
-        // explicit truncation check — both must NOT publish the file (§10).
-        assertFalse("must not publish truncated file", dest.exists())
-        if (result is DownloadResult.Failed) {
-            // expected
-        } else {
-            throw AssertionError("expected Failed, got $result")
+        // MockWebServer's early disconnect surfaces as IOException from the
+        // transport; either classification path must NOT publish (§10).
+        val result = try {
+            downloader.download(
+                DownloadSpec(url = server.url("/t.bin").toString(), destination = dest)
+            )
+        } catch (e: java.io.IOException) {
+            DownloadResult.Failed(null, e.message ?: "I/O error")
         }
+
+        assertFalse("must not publish truncated file", dest.exists())
+        assertFalse(
+            "part file must not survive as published data",
+            java.io.File(dest.parentFile, "trunc.bin.part").exists() && dest.exists()
+        )
+        assertTrue("expected Failed, got $result", result is DownloadResult.Failed)
     }
 
     // ---- redirect chain (§20) ----

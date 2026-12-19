@@ -30,7 +30,12 @@ object UrlValidator {
      */
     fun fileNameFromUrl(raw: String, fallback: String = "download"): String {
         val noQuery = raw.trim().substringBefore('?').substringBefore('#')
-        val lastSegment = noQuery.substringAfterLast('/')
+        // Strip scheme, then only consider what follows the first '/' as the
+        // path — otherwise "https://example.com" yields the host as filename
+        // (defect caught by UrlValidatorTest).
+        val afterScheme = noQuery.substringAfter("://", missingDelimiterValue = "")
+        val path = if (afterScheme.contains('/')) afterScheme.substringAfter('/') else ""
+        val lastSegment = path.substringAfterLast('/')
         val decoded = try {
             URLDecoder.decode(lastSegment, StandardCharsets.UTF_8.name())
         } catch (_: Exception) {

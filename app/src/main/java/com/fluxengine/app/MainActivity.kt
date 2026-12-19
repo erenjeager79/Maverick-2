@@ -39,11 +39,13 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -110,7 +112,8 @@ fun DownloadsScreen(
 ) {
     val state by viewModel.ui.collectAsState()
     var urlInput by remember { mutableStateOf("") }
-    val clipboard = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
+    val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
     // Consume a shared URL exactly once (§15 receive shared URLs).
@@ -160,10 +163,13 @@ fun DownloadsScreen(
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = {
-                        val text = clipboard.getText()?.toString()?.trim()
-                        if (!text.isNullOrBlank()) {
-                            urlInput = text
-                            viewModel.start(text)
+                        // Explicit user action only — never passive monitoring (§15).
+                        scope.launch {
+                            val text = clipboard.getText()?.toString()?.trim()
+                            if (!text.isNullOrBlank()) {
+                                urlInput = text
+                                viewModel.start(text)
+                            }
                         }
                     },
                     modifier = Modifier.weight(1f),
@@ -361,8 +367,10 @@ private fun openFile(context: Context, path: String?) {
         setDataAndType(uri, mime)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    runCatching {
+    try {
         context.startActivity(Intent.createChooser(intent, "Open with"))
+    } catch (_: Exception) {
+        // No handler installed — silently ignore (user sees nothing actionable).
     }
 }
 
@@ -376,7 +384,11 @@ private fun shareFile(context: Context, path: String?) {
         putExtra(Intent.EXTRA_STREAM, uri)
         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
     }
-    runCatching { context.startActivity(Intent.createChooser(intent, "Share file")) }
+    try {
+        context.startActivity(Intent.createChooser(intent, "Share file"))
+    } catch (_: Exception) {
+        // No handler installed — silently ignore.
+    }
 }
 
 // --- small helpers keeping the composable code readable ---
