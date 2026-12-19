@@ -1,0 +1,83 @@
+name: Dependency Version Probe
+
+# Purpose: FLUX spec §03/§17 — verify REAL dependency versions from official
+# repositories before writing any version catalog. Never invent versions.
+# Publishes results to docs/DEPENDENCY_VERSIONS.md via Contents API.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Query official metadata
+        run: |
+          set -e
+          OUT=/tmp/dep_versions.md
+          {
+            echo "# Verified Dependency Versions"
+            echo ""
+            echo "Generated: $(date -u +%Y-%m-%dT%H:%M:%SZ) by dependency-version-probe workflow."
+            echo "Sources: Google Maven (dl.google.com), Maven Central, Gradle services."
+            echo ""
+            echo '```'
+            echo "== Gradle distribution (services.gradle.org/versions/current) =="
+            curl -s https://services.gradle.org/versions/current || echo FAIL
+            echo ""
+            echo "== AGP com.android.tools.build:gradle =="
+            curl -s https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml | grep -oE "<latest>[^<]+</latest>|<release>[^<]+</release>" || echo FAIL
+            echo "== Kotlin gradle plugin =="
+            curl -s https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/maven-metadata.xml | grep -oE "<latest>[^<]+</latest>|<release>[^<]+</release>" || echo FAIL
+            echo "== Compose BOM =="
+            curl -s https://dl.google.com/dl/android/maven2/androidx/compose/compose-bom/maven-metadata.xml | grep -oE "<latest>[^<]+</latest>|<release>[^<]+</release>" || echo FAIL
+            echo "== OkHttp =="
+            curl -s https://repo1.maven.org/maven2/com/squareup/okhttp3/okhttp/maven-metadata.xml | grep -oE "<latest>[^<]+</latest>|<release>[^<]+</release>" || echo FAIL
+            echo "== MockWebServer =="
+            curl -s https://repo1.maven.org/maven2/com/squareup/okhttp3/mockwebserver/maven-metadata.xml | grep -oE "<latest>[^<]+</latest>|<release>[^<]+</release>" || echo FAIL
+            echo "== kotlinx-coroutines-android =="
+            curl -s https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/maven-metadata.xml | grep -oE "<latest>[^<]+</latest>|<release>[^<]+</release>" || echo FAIL
+            echo "== kotlinx-coroutines-test =="
+            curl -s https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-test/maven-metadata.xml | grep -oE "<latest>[^<]+</latest>|<release>[^<]+</release>" || echo FAIL
+            echo "== room-runtime =="
+            curl -s https://dl.google.com/dl/android/maven2/androidx/room/room-runtime/maven-metadata.xml | grep -oE "<latest>[^<]+</latest>|<release>[^<]+</release>" || echo FAIL
+            echo "== activity-compose =="
+            curl -s https://dl.google.com/dl/android/maven2/androidx/activity/activity-compose/maven-metadata.xml | grep -oE "<latest>[^<]+</latest>|<release>[^<]+</release>" || echo FAIL
+            echo "== core-ktx =="
+            curl -s https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/maven-metadata.xml | grep -oE "<latest>[^<]+</latest>|<release>[^<]+</release>" || echo FAIL
+            echo "== datastore-preferences =="
+            curl -s https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences/maven-metadata.xml | grep -oE "<latest>[^<]+</latest>|<release>[^<]+</release>" || echo FAIL
+            echo "== lifecycle-runtime-ktx =="
+            curl -s https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx/maven-metadata.xml | grep -oE "<latest>[^<]+</latest>|<release>[^<]+</release>" || echo FAIL
+            echo "== junit =="
+            curl -s https://repo1.maven.org/maven2/junit/junit/maven-metadata.xml | grep -oE "<latest>[^<]+</latest>|<release>[^<]+</release>" || echo FAIL
+            echo '```'
+          } > "$OUT"
+          cat "$OUT"
+
+      - name: Publish via Contents API
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p docs
+          cp /tmp/dep_versions.md docs/DEPENDENCY_VERSIONS.md
+          SHA=$(gh api "repos/${GITHUB_REPOSITORY}/contents/docs/DEPENDENCY_VERSIONS.md?ref=${GITHUB_REF_NAME}" --jq '.sha' 2>/dev/null || echo "")
+          if [ -n "$SHA" ]; then
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/contents/docs/DEPENDENCY_VERSIONS.md" \
+              -f message="docs: update verified dependency versions [skip ci]" \
+              -f branch="${GITHUB_REF_NAME}" \
+              -f sha="$SHA" \
+              -f content="$(base64 -w0 docs/DEPENDENCY_VERSIONS.md)" > /dev/null
+          else
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/contents/docs/DEPENDENCY_VERSIONS.md" \
+              -f message="docs: add verified dependency versions [skip ci]" \
+              -f branch="${GITHUB_REF_NAME}" \
+              -f content="$(base64 -w0 docs/DEPENDENCY_VERSIONS.md)" > /dev/null
+          fi
+          echo "Published."
