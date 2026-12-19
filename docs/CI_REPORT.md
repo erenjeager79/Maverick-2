@@ -1,30 +1,67 @@
-# CI Report — 54c158ca
+# CI Report — 66f45988
 
-**Status:** `BUILD_FAILURE`
+**Status:** `TEST_FAILURE`
 
 ## Engine unit tests (JUnit XML)
 ```
-(no test result XML found)
+tests=97 failures=4 errors=0 skipped=0
+failed:
+  - com.fluxengine.engine.PersistentDownloadManagerTest#transient failure retries with budget then completes
+  - com.fluxengine.engine.PersistentDownloadManagerTest#restart clears validators and downloads fresh
+  - com.fluxengine.engine.SegmentedDownloaderTest#truncated range is requeued and download still completes
+  - com.fluxengine.engine.ResumeTest#resume after simulated crash continues from persisted ranges
 ```
 
 ## APK
-- (no APK produced)
+- `app/build/outputs/apk/debug/app-debug.apk` (15171217 bytes)
+- SHA-256: `98751574c565ca8c1af5dcb0a51b0343126289491c8f1e40942bda5ce555f9c3`
 
 ## lint.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/build.gradle.kts:76:5: Unresolved reference 'ksp'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:114:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 
 ```
 
 ## build.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/build.gradle.kts:76:5: Unresolved reference 'ksp'.
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:mergeLibDexDebug
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeProjectDexDebug
+> Task :app:mergeDebugNativeLibs
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
+
+> Task :app:mergeExtDexDebug
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797719475017.json
+
+BUILD SUCCESSFUL in 37s
+39 actionable tasks: 19 executed, 20 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
 
 ```
 
 ## test.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/build.gradle.kts:76:5: Unresolved reference 'ksp'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/HttpTransport.kt:40:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/HttpTransport.kt:41:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:54:27 The corresponding parameter in the supertype 'DownloadStore' is named 'segments'. This may cause problems when calling this function with named arguments.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:73:9 Expression is unused.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/OkHttpTransport.kt:139:17 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:188:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:475:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:476:13 Unused return value of 'runCatching'.
 
 ```
 
@@ -124,4 +161,13 @@ e: file:///home/runner/work/Maverick-2/Maverick-2/app/build.gradle.kts:76:5: Unr
     <lastUpdated>20261216203416</lastUpdated>
   </versioning>
 </metadata>
+```
+
+## Benchmark results
+```
+== Checkpoint C: segmented vs single-stream (throttled) ==
+payloadBytes=4194304 throttle=262144B/100ms
+serialMs=1520 workers=1
+parallelMs=363 workers=4 probeWindow=1048576
+speedup=4.19x
 ```
