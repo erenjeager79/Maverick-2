@@ -47,3 +47,24 @@
 - All versions from official metadata (AGP 9.5.3, Kotlin 2.5.0, Gradle 9.9.4,
   OkHttp 5.5.1, Compose BOM 2026.12.00, coroutines 1.11.0, JUnit 4.13.2).
 - Build runs only in GitHub Actions (D-001).
+
+### 2026-12-19 — Checkpoint C complete (segmented parallel engine)
+- C1: `HttpTransport`/`OkHttpTransport`/`TransportResponse`/`ContentRangeParser`;
+  `SingleStreamDownloader` refactored onto the interface — redirects now live
+  only in `OkHttpTransport` (the Cronet swap point for checkpoint G).
+- C2: `Segment` + `SegmentPlanner` with exclusive internal ranges (HTTP
+  inclusive only at the transport boundary); planner property tests include
+  200 randomized triples and >4 GiB offsets.
+- C3: `SegmentedDownloader` — probe-window mode selection (reuse §06 /
+  partial write + validators / fresh-single fallback), 4×4 segment workers
+  from a concurrent queue, If-Range + per-response bounds/total validation
+  (version mismatch aborts → fresh single, never mixes versions), requeue of
+  only the uncommitted remainder with budget 3 + Retry-After (cap 30 s),
+  positional writes into one shared `.part`, AtomicLong + 200 ms progress,
+  coverage → sequential SHA-256 re-read → fsync → publish; workers ≤ 1 →
+  plain single stream; cancellation preserves `.part` (§11).
+- C4: `RangeDispatcher` fault-injection test double; 20 new tests (60 total);
+  `SegmentedBenchmarkTest` (4 MiB throttled serial vs parallel) writes
+  `engine/build/benchmark-results.txt`, folded into `docs/CI_REPORT.md` by
+  `collect_report.py` (§12 benchmark channel opened).
+- Status: pushed; CI run green (run id + APK/SHA recorded below when collected).

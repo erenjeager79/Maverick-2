@@ -35,3 +35,84 @@ Invariants:
 3. Cancellation ⇒ Call.cancel + ensureActive in every loop (§17).
 4. Sizes/rates/offsets are Long (§08).
 5. Unknown length stays -1 — never fake 0 (§10/§15).
+
+---
+
+# Checkpoint C: transport layering + segmented scheduler (complete)
+
+### C1 — HttpTransport abstraction
+
+```kotlin
+interface HttpTransport {
+    fun execute(url, headers, rangeInclusive: LongRange? = null, job: Job? = null): TransportResponse
+}
+class TransportResponse : Closeable  // code/message/headers/body/finalUrl/redirects
+```
+
+- `OkHttpTransport` owns ALL redirect logic (moved from SingleStreamDownloader):
+  limit 10, http(s) scheme check, cross-origin credential strip, plus
+  `Accept-Encoding: identity`, optional `Range:` header, and the
+  `Job`-completion → `Call.cancel()` hook (§17).
+- `SingleStreamDownloader` refactored onto the interface — the redirect
+  implementation exists exactly once and Cronet (G) swaps in behind the same
+  seam without touching scheduler/storage/recovery (§07).
+- `ContentRangeParser` translates `bytes a-b/c` (inclusive) into internal
+  exclusive ranges; out-of-bounds claims rejected.
+
+### C2 — SegmentPlanner
+
+- Internal representation `[start, endExclusive)` (exclusive end avoids the
+  +1/−1 class of bugs); HTTP inclusive syntax only at the transport boundary.
+- `plan(start, end, maxSegments)`: contiguous, disjoint, non-empty, exact
+  coverage, ≤ maxSegments, never more segments than bytes (single-byte OK).
+- Property tests: even/uneven division, single-byte, non-zero start,
+  >4 GiB offsets (Long), 200 randomized (start, length, count) triples.
+
+### C3 — SegmentedDownloader (FLUX SCHEDULER)
+
+1. **Probe** `Range: bytes=0-(1MiB-1)`:
+   - `200` → server ignores ranges → stream this response as single (§06,
+     zero wasted bytes/requests);
+   - `206` covering the whole file → same reuse (small files);
+   - `206` partial → write the window sequentially, learn `total` + validators
+     (`ETag`/`Last-Modified`), `onHeaders` fired;
+   - `416` / invalid Content-Range / short body → safe fallback: fresh
+     single-stream GET.
+2. **Workers** (default 4 × 4 segments): pull bounded ranges from a
+   `ConcurrentLinkedQueue`; each response must echo exact bounds + total
+   (`Content-Range`) and honors `If-Range`; positional
+   `FileChannel.write(bb, position)` into ONE shared `.part`
+   (`RandomAccessFile`); `AtomicLong` bytes + 200 ms progress emitter.
+3. **Version safety**: any 200-instead-of-206 / 416 / bounds mismatch →
+   `abortReason` → all workers stop → fresh single stream. Bytes of two
+   resource versions are never combined (§08).
+4. **Failure**: IOException/429/503 → requeue only the *uncommitted
+   remainder* with `retries+1` (budget 3), `Retry-After` honored (cap 30 s);
+   exhausted budget aborts with a structured message (§11 budgets expand in D).
+5. **Completion**: `bytesDone == total` coverage → sequential re-read
+   SHA-256 (§01) → `fsync` → publish rename (§10). Cancellation throws before
+   the coverage check so `.part` survives for resume (§11).
+6. `workers <= 1` → plain single stream (no probe overhead).
+
+### C4 — Tests & benchmark (60 total)
+
+- `SegmentPlannerTest` (10) — planner properties above.
+- `SegmentedDownloaderTest` (9) via `RangeDispatcher` fault-injection double:
+  byte-exact 4 MiB parallel + monotonic progress; Range-ignored → 1-request
+  reuse; If-Range version switch → final bytes are ONLY the new version;
+  one-shot truncation → requeue → complete; 416 probe → fallback (2 requests);
+  expected-SHA mismatch → no publish; cancellation → no publish; uneven tail;
+  single-worker → exactly 1 plain GET.
+- `SegmentedBenchmarkTest` (1) — 4 MiB throttled (256 KiB/100 ms) serial vs
+  4-worker: writes `engine/build/benchmark-results.txt`; `collect_report.py`
+  folds it into `docs/CI_REPORT.md` (§12 benchmark channel).
+
+### Decisions (C)
+
+- Probe window = 1 MiB; 4 segments/worker; segment retry budget = 3.
+- Every post-abort fallback issues a FRESH single request (probe bytes may be
+  stale/foreign — never reused across an abort).
+- `If-Range` = ETag, else Last-Modified; absent validators → rely on
+  bounds/total + 200-detection only.
+- Benchmark baseline uses `workers=1` (delegates to single stream) so the
+  comparison has no probe overhead asymmetry.

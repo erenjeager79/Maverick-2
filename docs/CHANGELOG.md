@@ -34,3 +34,21 @@
 ### Fixed
 - #12 trailing lambda rebound to onHeaders after signature change.
 - (nothing pending)
+
+### [Unreleased] — Checkpoint C
+
+#### Added
+- `HttpTransport` interface, `OkHttpTransport` (manual redirects, credential
+  hygiene, identity encoding, Range header, Job→Call cancellation hook),
+  `TransportResponse` (Closeable), `ContentRangeParser`.
+- `Segment`/`SegmentPlanner` (exclusive ranges, property-tested planning).
+- `SegmentedDownloader`: 1 MiB probe mode selection, dynamic bounded segment
+  workers, If-Range/version safety, bounded requeue with Retry-After,
+  coverage→SHA-256→publish pipeline, single-worker delegation.
+- Tests: SegmentPlannerTest, SegmentedDownloaderTest, RangeDispatcher fault
+  injection, SegmentedBenchmarkTest (60 total tests); benchmark results now
+  published in CI_REPORT.
+
+#### Changed
+- `SingleStreamDownloader` now runs on `HttpTransport` (redirect loop moved to
+  `OkHttpTransport`); preopened-response mode added for probe reuse (§06).

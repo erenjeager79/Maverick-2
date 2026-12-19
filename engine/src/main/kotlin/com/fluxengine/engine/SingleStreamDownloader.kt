@@ -8,44 +8,33 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.withContext
-import okhttp3.Call
-import okhttp3.HttpUrl
-import okhttp3.HttpUrl.Companion.toHttpUrl
-import okhttp3.OkHttpClient
-import okhttp3.Request
-import okhttp3.Response
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.util.Locale
-import java.util.concurrent.TimeUnit
 
 /**
  * Single-stream HTTP downloader (spec §04/§06/§07/§08).
  *
- * Checkpoint A guarantees:
+ * Guarantees:
  *  - Streamed transfer: never loads the file into memory (bounded 64 KiB buffer).
  *  - Positional [java.nio.channels.FileChannel] writes with partial-write handling.
- *  - Bytes are written to `<name>.part`; renamed to destination only after
- *    verification succeeds — partial files are never published (§10).
- *  - SHA-256 computed while streaming; verified before publication (§01).
- *  - Structured cancellation: coroutine cancellation aborts the socket via
- *    [Call.cancel]; every loop iteration re-checks `ensureActive()` (§05/§17).
+ *  - Bytes go to `<name>.part`; renamed to destination only after verification
+ *    — partial files are never published (§10).
+ *  - SHA-256 while streaming; verified before publication (§01).
+ *  - Structured cancellation via the transport's job hook; every loop
+ *    iteration re-checks `ensureActive()` (§05/§17).
+ *  - Metadata + HTML rejection + monotonic timings (checkpoint B, §06/§13).
  *
- * Checkpoint B (FLUX RESOLVE) guarantees:
- *  - Manual redirect handling with a safe limit and cross-origin stripping of
- *    Authorization/Cookie/Proxy-Authorization (§06) — OkHttp auto-follow is off.
- *  - Metadata (Content-Disposition, validators, final URL) captured from the
- *    same GET — no extra HEAD or probe requests (§06).
- *  - HTML/error pages rejected instead of saved as files (§06).
- *  - Monotonic stage timings for FLUX BENCH (§13).
- *
- * Not yet implemented: range requests, retries, validators on resume — C/D.
+ * Checkpoint C: all networking goes through [HttpTransport] (Cronet can be
+ * swapped in later without touching this logic). [downloadPreopened] lets the
+ * segmented downloader reuse a probe response that already carries the whole
+ * file (§06 reuse useful initial bytes).
  */
 class SingleStreamDownloader(
-    private val client: OkHttpClient = DEFAULT_CLIENT,
+    private val transport: HttpTransport = OkHttpTransport(),
     private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
     /** Progress emission throttle; the UI does not need more than ~5 Hz. */
     private val progressIntervalMs: Long = 200L,
@@ -54,28 +43,6 @@ class SingleStreamDownloader(
     companion object {
         /** 64 KiB — candidates 16–512 KiB are benchmarked in Checkpoint F (§10). */
         const val BUFFER_SIZE = 64 * 1024
-
-        /** Safe redirect limit (§06). OkHttp's own default of 20 is too lax. */
-        const val MAX_REDIRECTS = 10
-
-        /** Redirect codes we follow (GET-only engine: method never changes). */
-        private val REDIRECT_CODES = setOf(301, 302, 303, 307, 308)
-
-        /** Never forwarded to a different origin (§06 no credential leakage). */
-        private val SENSITIVE_HEADERS = setOf(
-            "authorization", "cookie", "proxy-authorization"
-        )
-
-        val DEFAULT_CLIENT: OkHttpClient = OkHttpClient.Builder()
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .retryOnConnectionFailure(true)
-            // Redirects are handled manually to enforce [MAX_REDIRECTS] and
-            // cross-origin header hygiene (§06).
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .build()
 
         /** True when Content-Type clearly says HTML/XHTML (§06). */
         internal fun isHtmlContentType(contentType: String?): Boolean {
@@ -90,7 +57,6 @@ class SingleStreamDownloader(
          */
         internal fun looksLikeHtml(bytes: ByteArray, length: Int): Boolean {
             var i = 0
-            // Skip UTF-8 BOM
             if (length >= 3 && bytes[0] == 0xEF.toByte() &&
                 bytes[1] == 0xBB.toByte() && bytes[2] == 0xBF.toByte()
             ) i = 3
@@ -112,108 +78,83 @@ class SingleStreamDownloader(
      *
      * @param onProgress throttled progress callback, invoked on [ioDispatcher].
      * @param onHeaders invoked once with resolved metadata (§06).
-     * @return [DownloadResult.Success] only after integrity verification and
-     *         publication; [DownloadResult.Failed] for HTTP/transport errors.
-     * @throws CancellationException on coroutine cancellation (never swallowed).
      */
     suspend fun download(
         spec: DownloadSpec,
         onProgress: (DownloadProgress) -> Unit = {},
         onHeaders: (ResponseMetadata) -> Unit = {},
+    ): DownloadResult = downloadInternal(
+        spec, preopened = null, startedAtNs = System.nanoTime(),
+        onProgress = onProgress, onHeaders = onHeaders,
+    )
+
+    /**
+     * Continues a download on an already-open response whose body starts at
+     * byte 0 of the file (checkpoint C probe reuse, §06). The response is
+     * consumed and closed by this call.
+     */
+    internal suspend fun downloadPreopened(
+        spec: DownloadSpec,
+        preopened: TransportResponse,
+        startedAtNs: Long,
+        onProgress: (DownloadProgress) -> Unit = {},
+        onHeaders: (ResponseMetadata) -> Unit = {},
+    ): DownloadResult = downloadInternal(
+        spec, preopened, startedAtNs, onProgress, onHeaders,
+    )
+
+    private suspend fun downloadInternal(
+        spec: DownloadSpec,
+        preopened: TransportResponse?,
+        startedAtNs: Long,
+        onProgress: (DownloadProgress) -> Unit,
+        onHeaders: (ResponseMetadata) -> Unit,
     ): DownloadResult = withContext(ioDispatcher) {
         val destination = spec.destination
         val partFile = File(destination.parentFile, destination.name + ".part")
         destination.parentFile?.mkdirs()
 
-        val startedAt = System.nanoTime()
+        val startedAt = startedAtNs
         var headersAt = 0L
         var firstByteAt = 0L
         var transferEndAt = 0L
 
-        // The active call is cancelled whenever the job ends for any reason;
-        // blocking socket reads cannot observe cancellation otherwise (§17).
-        var activeCall: Call? = null
-        val cancelHandle = currentCoroutineContext().job.invokeOnCompletion {
-            activeCall?.cancel()
+        val response: TransportResponse = try {
+            preopened ?: transport.execute(
+                url = spec.url,
+                headers = spec.headers,
+                rangeInclusive = null,
+                job = currentCoroutineContext().job,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            // Transport-level failure before any response exists.
+            return@withContext DownloadResult.Failed(
+                null, "${e.javaClass.simpleName}: ${e.message ?: "I/O error"}"
+            )
         }
 
         try {
-            // ---- FLUX RESOLVE: follow redirects manually (§06) ----
-            val originalUrl: HttpUrl = spec.url.toHttpUrl()
-            var currentUrl: HttpUrl = originalUrl
-            var redirects = 0
-            var response: Response
-            while (true) {
-                currentCoroutineContext().ensureActive()
-
-                val requestBuilder = Request.Builder()
-                    .url(currentUrl)
-                    // Identity encoding: transparent gzip would corrupt byte
-                    // accounting and the stored entity's SHA-256 (§08).
-                    .header("Accept-Encoding", "identity")
-                for ((name, value) in spec.headers) {
-                    // Strip credentials when leaving the original origin (§06).
-                    if (!sameOrigin(originalUrl, currentUrl) &&
-                        name.lowercase(Locale.US) in SENSITIVE_HEADERS
-                    ) {
-                        continue
-                    }
-                    requestBuilder.header(name, value)
-                }
-
-                val call = client.newCall(requestBuilder.build())
-                activeCall = call
-                val resp = call.execute()
-
-                if (resp.code in REDIRECT_CODES) {
-                    val location = resp.header("Location")
-                    if (location == null) {
-                        // Not followable (e.g. 3xx without Location): treat as
-                        // final response; isSuccessful below reports it.
-                        response = resp
-                        break
-                    }
-                    resp.close()
-                    redirects++
-                    if (redirects > MAX_REDIRECTS) {
-                        return@withContext DownloadResult.Failed(
-                            null, "Too many redirects (limit $MAX_REDIRECTS)"
-                        )
-                    }
-                    val resolved = currentUrl.resolve(location)
-                        ?: return@withContext DownloadResult.Failed(
-                            null, "Unresolvable redirect location"
-                        )
-                    if (!resolved.scheme.startsWith("http")) {
-                        return@withContext DownloadResult.Failed(
-                            null, "Redirected to unsupported scheme"
-                        )
-                    }
-                    currentUrl = resolved
-                    continue
-                }
-                response = resp
-                break
-            }
-
+            // Opened outside this block; cancel-on-job-end already registered
+            // by the transport (or by the segmented probe for preopened).
             headersAt = System.nanoTime()
 
-            if (!response.isSuccessful) {
+            if (!response.isSuccess) {
                 // No URL in the message: query strings may carry signed tokens (§06).
-                response.close()
                 return@withContext DownloadResult.Failed(
                     httpCode = response.code,
                     message = "HTTP ${response.code} ${response.message}",
                 )
             }
 
-            val body = response.body
-            val totalBytes = body.contentLength() // -1 unknown (§10 never assume 0)
+            // -1 when unknown (chunked / missing Content-Length) — never assume 0 (§10).
+            val totalBytes = response.header("Content-Length")?.toLongOrNull() ?: -1L
 
-            // ---- Metadata capture from this same response (§06) ----
+            // ---- Metadata from this same response (§06) ----
             val contentType = response.header("Content-Type")
             val metadata = ResponseMetadata(
-                finalUrl = response.request.url.toString(),
+                finalUrl = response.finalUrl,
                 fileName = ContentDisposition.fileName(
                     response.header("Content-Disposition")
                 ),
@@ -223,13 +164,12 @@ class SingleStreamDownloader(
                 lastModified = response.header("Last-Modified"),
                 acceptRangesHint =
                     response.header("Accept-Ranges")?.contains("bytes", true) == true,
-                redirectCount = redirects,
+                redirectCount = response.redirects,
             )
             onHeaders(metadata)
 
             // ---- HTML detection before writing anything (§06) ----
             if (isHtmlContentType(contentType)) {
-                response.close()
                 return@withContext DownloadResult.Failed(
                     null, "URL returned an HTML page, not a file"
                 )
@@ -243,7 +183,7 @@ class SingleStreamDownloader(
             var windowBytes = 0L
             var htmlRejected = false
 
-            body.byteStream().use { input ->
+            response.body.use { input ->
                 FileOutputStream(partFile).use { fos ->
                     val channel = fos.channel
                     val buffer = ByteArray(BUFFER_SIZE)
@@ -256,7 +196,6 @@ class SingleStreamDownloader(
 
                         if (firstChunk) {
                             firstByteAt = System.nanoTime()
-                            // Sniff body even when Content-Type looked generic (§06).
                             if (looksLikeHtml(buffer, read)) {
                                 htmlRejected = true
                                 break
@@ -289,7 +228,6 @@ class SingleStreamDownloader(
                 }
             }
             transferEndAt = System.nanoTime()
-            response.close()
 
             if (htmlRejected) {
                 partFile.delete()
@@ -348,20 +286,18 @@ class SingleStreamDownloader(
                     firstByteMs = ms(
                         (if (firstByteAt > 0) firstByteAt else headersAt) - headersAt
                     ),
-                    transferMs = ms(transferEndAt - (if (firstByteAt > 0) firstByteAt else headersAt)),
+                    transferMs = ms(
+                        transferEndAt - (if (firstByteAt > 0) firstByteAt else headersAt)
+                    ),
                     verifyMs = ms(verifyEnd - verifyStart),
                     publishMs = ms(totalEnd - publishStart),
                     totalMs = ms(totalEnd - startedAt),
                 ),
             )
         } finally {
-            cancelHandle.dispose()
+            response.close()
         }
     }
-
-    /** Same origin = scheme + host + port (§06 cross-origin definition). */
-    private fun sameOrigin(a: HttpUrl, b: HttpUrl): Boolean =
-        a.scheme == b.scheme && a.host == b.host && a.port == b.port
 
     /**
      * Same as [download] but classifies transport [IOException]s as
@@ -376,8 +312,6 @@ class SingleStreamDownloader(
     } catch (e: CancellationException) {
         throw e // never swallow structured cancellation
     } catch (e: IOException) {
-        // If the job was cancelled, the abort surfaces as IOException("Canceled");
-        // report Cancelled instead of Failed so the UI state stays truthful.
         if (!currentCoroutineContext().isActive) DownloadResult.Cancelled
         else DownloadResult.Failed(null, "${e.javaClass.simpleName}: ${e.message ?: "I/O error"}")
     }

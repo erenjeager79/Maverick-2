@@ -109,6 +109,16 @@ def main() -> None:
         print(gradle_error("test.log"))
         print("```")
 
+    # Benchmark results produced by :engine:test (SegmentedBenchmarkTest, §12).
+    bench = "engine/build/benchmark-results.txt"
+    if os.path.exists(bench):
+        print()
+        print("## Benchmark results")
+        print("```")
+        with open(bench) as f:
+            print(f.read().strip())
+        print("```")
+
 
 if __name__ == "__main__":
     main()

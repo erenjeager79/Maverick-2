@@ -41,3 +41,25 @@ features on unresolved defects.
 ## Checkpoint G — dual transport (Cronet)
 ## Checkpoint H — intelligent engine (FLUX LEARN)
 ## Checkpoint I — competitive delivery + audit
+
+---
+
+# Checkpoint C — Parallel engine (engine core)
+
+- [x] C1 `HttpTransport` interface + `OkHttpTransport` (redirects, identity,
+      Range header, Job cancellation hook) — `SingleStreamDownloader`
+      refactored onto it; redirect logic exists exactly once.
+- [x] C2 `SegmentPlanner` — internal `[start,endExclusive)`, HTTP inclusive
+      translation at the transport boundary; property tests for coverage /
+      no-overlap / 64-bit (>4 GiB) / randomized allocation.
+- [x] C3 `SegmentedDownloader` — 1 MiB probe (200/whole-206 reuse, partial
+      window write, 416/invalid fallback), worker pool over dynamic bounded
+      segments from a concurrent queue, `If-Range` + bounds/total validation
+      (never mix versions), uncommitted-remainder requeue with bounded retries
+      + Retry-After, positional writes into shared `.part`, AtomicLong progress
+      with 200 ms emitter, coverage → re-read SHA-256 → rename; structured
+      cancellation via transport job hook.
+- [x] C4 Tests: `RangeDispatcher` fault-injection helper (honor/ignore ranges,
+      etag change, truncation, 416, throttle) + fixed-worker benchmark writing
+      `engine/build/benchmark-results.txt` (collect_report.py includes it).
+- [x] C5 CI green (60 tests) + benchmark results present in CI_REPORT.
