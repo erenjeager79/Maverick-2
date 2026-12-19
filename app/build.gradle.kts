@@ -3,6 +3,7 @@ plugins {
     // AGP 9 has built-in Kotlin: applying org.jetbrains.kotlin.android is a
     // fatal error (verified by first CI run, 2026-12-19).
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.ksp) // Room codegen (KSP2)
 }
 
 android {
