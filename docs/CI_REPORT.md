@@ -1,4 +1,4 @@
-# CI Report — 239efd69
+# CI Report — 4bc3343d
 
 **Status:** `BUILD_FAILURE`
 
@@ -12,21 +12,27 @@
 
 ## lint.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:59:26 Return type of 'suspend fun upsertSegment(segment: SegmentRecord): Any' is not a subtype of the return type of the overridden member 'suspend fun upsertSegment(segment: SegmentRecord): Unit' defined in 'com.fluxengine.engine.DownloadStore'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:70:26 Return type of 'suspend fun clearSegments(downloadId: Long): MutableList<SegmentRecord>?' is not a subtype of the return type of the overridden member 'suspend fun clearSegments(downloadId: Long): Unit' defined in 'com.fluxengine.engine.DownloadStore'.
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/PersistentDownloadManager.kt:299:21 Suspension functions can only be called within coroutine body.
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/PersistentDownloadManager.kt:308:21 Suspension functions can only be called within coroutine body.
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/PersistentDownloadManager.kt:412:18 None of the following candidates is applicable:
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/PersistentDownloadManager.kt:412:49 Null cannot be a value of a non-null type 'String'.
 
 ```
 
 ## build.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:59:26 Return type of 'suspend fun upsertSegment(segment: SegmentRecord): Any' is not a subtype of the return type of the overridden member 'suspend fun upsertSegment(segment: SegmentRecord): Unit' defined in 'com.fluxengine.engine.DownloadStore'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:70:26 Return type of 'suspend fun clearSegments(downloadId: Long): MutableList<SegmentRecord>?' is not a subtype of the return type of the overridden member 'suspend fun clearSegments(downloadId: Long): Unit' defined in 'com.fluxengine.engine.DownloadStore'.
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/PersistentDownloadManager.kt:299:21 Suspension functions can only be called within coroutine body.
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/PersistentDownloadManager.kt:308:21 Suspension functions can only be called within coroutine body.
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/PersistentDownloadManager.kt:412:18 None of the following candidates is applicable:
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/PersistentDownloadManager.kt:412:49 Null cannot be a value of a non-null type 'String'.
 
 ```
 
 ## test.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:59:26 Return type of 'suspend fun upsertSegment(segment: SegmentRecord): Any' is not a subtype of the return type of the overridden member 'suspend fun upsertSegment(segment: SegmentRecord): Unit' defined in 'com.fluxengine.engine.DownloadStore'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:70:26 Return type of 'suspend fun clearSegments(downloadId: Long): MutableList<SegmentRecord>?' is not a subtype of the return type of the overridden member 'suspend fun clearSegments(downloadId: Long): Unit' defined in 'com.fluxengine.engine.DownloadStore'.
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/PersistentDownloadManager.kt:299:21 Suspension functions can only be called within coroutine body.
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/PersistentDownloadManager.kt:308:21 Suspension functions can only be called within coroutine body.
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/PersistentDownloadManager.kt:412:18 None of the following candidates is applicable:
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/PersistentDownloadManager.kt:412:49 Null cannot be a value of a non-null type 'String'.
 
 ```
