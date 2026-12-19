@@ -1,81 +1,20 @@
-# CI Report — 1d9140fd
+# CI Report — c252f2ce
 
-**Status:** `BUILD_FAILURE`
+**Status:** `TEST_FAILURE`
 
 ## Engine unit tests (JUnit XML)
 ```
-(no test result XML found)
+tests=18 failures=2 errors=0 skipped=0
+failed:
+  - com.fluxengine.engine.UrlValidatorTest#blank or root urls fall back to default name
+  - com.fluxengine.engine.SingleStreamDownloaderTest#truncated response fails and leaves no published file
 ```
 
 ## APK
-- (no APK produced)
+- `app/build/outputs/apk/debug/app-debug.apk` (13744487 bytes)
+- SHA-256: `ce66db1d973329fe95b510a0843ccb34d16430d98c8937b4d5853dbd184e4fd1`
 
 ## lint.log — root error
-```
-What went wrong:
-Execution failed for task ':app:checkDebugAarMetadata' (registered by plugin 'com.android.internal.application').
-> A failure occurred while executing com.android.build.gradle.internal.tasks.CheckAarMetadataWorkAction
-   > 14 issues were found when checking AAR metadata:
-     
-       1.  Dependency 'androidx.compose.material3:material3-ripple-android:1.5.0' requires libraries and applications that
-           depend on it to compile against version 37 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-36.
-     
-           Recommended action: Update this project to use a newer compileSdk
-           of at least 37, for example 37.2.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-       2.  Dependency 'androidx.compose.material3:material3-android:1.5.0' requires libraries and applications that
-           depend on it to compile against version 37 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-36.
-     
-           Recommended action: Update this project to use a newer compileSdk
-           of at least 37, for example 37.2.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-       3.  Dependency 'androidx.compose.animation:animation-core-android:1.13.1' requires libraries and applications that
-           depend on it to compile against version 37 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-36.
-     
-           Recommended action: Update this project to use a newer compileSdk
-           of at least 37, for example 37.2.
-     
-           Note that updating a library or application's compileSdk (which
-           allows newer APIs to be used) can be done separately from updating
-           targetSdk (which opts the app in to new runtime behavior) and
-           minSdk (which determines which devices the app can be installed
-           on).
-     
-       4.  Dependency 'androidx.compose.animation:animation-android:1.13.1' requires libraries and applications that
-           depend on it to compile against version 37.1 or later of the
-           Android APIs.
-     
-           :app is currently compiled against android-36.
-     
-           Recommended action: Update this project to use a newer compileSdk
-           of at least 37.1, for example 37.2.
-     
-           Note that updating a library or application's compileSdk (which
-       
-```
-
-## build.log — root error
 ```
 w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/DownloadViewModel.kt:54:30 Cannot access class 'okhttp3.OkHttpClient' in the parameter type when a default value of that parameter is in use. This may cause problems in cases such as when this type is based on an inline class. Check the module classpath for missing or conflicting dependencies.
 w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:113:21 'val LocalClipboardManager: ProvidableCompositionLocal<ClipboardManager>' is deprecated. Use LocalClipboard instead which supports suspend functions.
@@ -84,10 +23,40 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengi
 
 ```
 
+## build.log — root error
+```
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:mergeLibDexDebug
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeProjectDexDebug
+> Task :app:mergeDebugNativeLibs
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so. Run with --info option to learn more.
+
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797707590888.json
+
+BUILD SUCCESSFUL in 45s
+38 actionable tasks: 19 executed, 19 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
+
+```
+
 ## test.log — root error
 ```
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SingleStreamDownloader.kt:101:21 Elvis operator (?:) always returns the left operand of non-nullable type 'ResponseBody'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/SingleStreamDownloaderTest.kt:233:38 'fun launch(context: CoroutineContext = ..., start: CoroutineStart = ..., block: suspend CoroutineScope.() -> Unit): Job' is deprecated. 'launch' can not be called without the corresponding coroutine scope. Consider wrapping 'launch' in 'coroutineScope { }', using 'runBlocking { }', or using some other 'CoroutineScope'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/SingleStreamDownloaderTest.kt:240:13 Unresolved reference 'cancelAndJoin' on receiver of type 'Job'.
+What went wrong:
+Execution failed for task ':engine:test'.
+> There were failing tests. See the report at: file:///home/runner/work/Maverick-2/Maverick-2/engine/build/reports/tests/test/index.html
 
 ```
