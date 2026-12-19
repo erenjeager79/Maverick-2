@@ -31,7 +31,11 @@ android {
         // (defect #2, first CI run). Benchmark APK deliverable of §22/§25.
         create("benchmark") {
             isMinifyEnabled = true
-            matchingFallbacks = mutableListOf("release")
+            // val MutableList in AGP 9 DSL — mutate, don't assign (defect #3).
+            matchingFallbacks?.apply {
+                clear()
+                add("release")
+            }
             isDebuggable = false
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
