@@ -15,6 +15,36 @@ def tail(path: str, lines: int = 40) -> str:
     return "".join(content[-lines:])
 
 
+def gradle_error(path: str) -> str:
+    """Extract the root message: 'What went wrong' block or first 'e:' line.
+    Raw stack-trace tails hide the actual cause (learned from CI run #2)."""
+    if not os.path.exists(path):
+        return f"(no {path})"
+    with open(path, errors="replace") as f:
+        lines = f.readlines()
+    # Kotlin/compiler errors first
+    errs = [l for l in lines if l.startswith("e: ") or l.startswith("w: ")]
+    if errs:
+        return "".join(errs[:60])
+    # Gradle failure block
+    text = "".join(lines)
+    idx = text.find("What went wrong:")
+    if idx >= 0:
+        block = text[idx:idx + 3000]
+        # cut at next major section
+        for marker in ("\nTry:", "\n* Try:", "\n\nFAILURE:", "\nGet more help"):
+            p = block.find(marker)
+            if p > 0:
+                block = block[:p]
+                break
+        return block
+    # fallback: first Caused by
+    for i, l in enumerate(lines):
+        if "Caused by:" in l:
+            return "".join(lines[i:i + 15])
+    return tail(path, 25)
+
+
 def test_summary() -> str:
     files = glob.glob("engine/build/test-results/test/TEST-*.xml")
     if not files:
@@ -63,20 +93,20 @@ def main() -> None:
     else:
         print("- (no APK produced)")
     print()
-    print("## lint.log tail")
+    print("## lint.log — root error")
     print("```")
-    print(tail("lint.log"))
+    print(gradle_error("lint.log"))
     print("```")
     print()
-    print("## build.log tail")
+    print("## build.log — root error")
     print("```")
-    print(tail("build.log"))
+    print(gradle_error("build.log"))
     print("```")
     if status != "SUCCESS":
         print()
-        print("## test.log tail")
+        print("## test.log — root error")
         print("```")
-        print(tail("test.log", 80))
+        print(gradle_error("test.log"))
         print("```")
 
 
