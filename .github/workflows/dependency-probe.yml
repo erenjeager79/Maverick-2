@@ -6,6 +6,9 @@ name: Dependency Version Probe
 
 on:
   workflow_dispatch:
+  push:
+    branches: ["arena/f292c452-maverick-2"]
+    paths: [".github/workflows/dependency-probe.yml"]
 
 permissions:
   contents: write
