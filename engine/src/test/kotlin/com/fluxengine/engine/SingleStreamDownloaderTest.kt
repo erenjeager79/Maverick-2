@@ -129,8 +129,9 @@ class SingleStreamDownloaderTest {
         val dest = java.io.File(tmp.root, "chunked.bin")
         val progress = mutableListOf<DownloadProgress>()
         val result = downloader.download(
-            DownloadSpec(url = server.url("/c.bin").toString(), destination = dest)
-        ) { progress.add(it) }
+            DownloadSpec(url = server.url("/c.bin").toString(), destination = dest),
+            onProgress = { progress.add(it) },
+        )
 
         assertTrue("got $result", result is DownloadResult.Success)
         result as DownloadResult.Success
