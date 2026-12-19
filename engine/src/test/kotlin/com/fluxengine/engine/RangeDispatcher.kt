@@ -38,11 +38,15 @@ class RangeDispatcher(
     private val requestCount = AtomicInteger(0)
     private val truncated = AtomicInteger(0)
     private val rangesSeen = java.util.concurrent.CopyOnWriteArrayList<String>()
+    private val codesSeen = java.util.concurrent.CopyOnWriteArrayList<Int>()
 
     fun requestCount(): Int = requestCount.get()
 
     /** Every `Range` header the server has seen, in order (test assertions). */
     fun requestedRanges(): List<String> = rangesSeen.toList()
+
+    /** Every response code served, in order (test assertions). */
+    fun responseCodes(): List<Int> = codesSeen.toList()
 
     override fun dispatch(request: RecordedRequest): MockResponse {
         val n = requestCount.incrementAndGet()
@@ -57,6 +61,7 @@ class RangeDispatcher(
         if (n <= failUntilRequest) {
             val fail = MockResponse().setResponseCode(failCode)
             if (failCode == 429 || failCode == 503) fail.setHeader("Retry-After", "0")
+            codesSeen.add(failCode)
             return fail
         }
 
@@ -64,9 +69,10 @@ class RangeDispatcher(
         if (range != null) rangesSeen.add(range)
 
         if (!honorRanges || range == null) {
-            return fullResponse()
+            return fullResponse().also { codesSeen.add(it.code) }
         }
         if (force416OnRange) {
+            codesSeen.add(416)
             return MockResponse()
                 .setResponseCode(416)
                 .setHeader("Content-Range", "bytes */${data.size}")
@@ -75,7 +81,7 @@ class RangeDispatcher(
         // If-Range version check: mismatch → full 200 (resource changed).
         val ifRange = request.getHeader("If-Range")
         if (ifRange != null && etag != null && ifRange != etag) {
-            return fullResponse()
+            return fullResponse().also { codesSeen.add(it.code) }
         }
 
         val m = Regex("""bytes=(\d+)-(\d+)""").find(range)
@@ -83,6 +89,7 @@ class RangeDispatcher(
         val start = m.groupValues[1].toLong()
         val endIncl = m.groupValues[2].toLong()
         if (start >= data.size || start > endIncl) {
+            codesSeen.add(416)
             return MockResponse()
                 .setResponseCode(416)
                 .setHeader("Content-Range", "bytes */${data.size}")
@@ -107,6 +114,7 @@ class RangeDispatcher(
             .setBody(body)
         etag?.let { resp.setHeader("ETag", it) }
         applyThrottle(resp)
+        codesSeen.add(resp.code)
         return resp
     }
 

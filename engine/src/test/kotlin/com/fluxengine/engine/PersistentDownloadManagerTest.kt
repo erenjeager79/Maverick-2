@@ -210,7 +210,8 @@ class PersistentDownloadManagerTest {
     fun `transient failure retries with budget then completes`() = runBlocking {
         val data = payload(2 * 1024 * 1024, seed = 8)
         // First request (probe) fails 503; everything after succeeds.
-        server.dispatcher = RangeDispatcher(data, failUntilRequest = 1, failCode = 503)
+        val dispatcher = RangeDispatcher(data, failUntilRequest = 1, failCode = 503)
+        server.dispatcher = dispatcher
         val m = manager()
         val file = dest("flaky.bin")
 
@@ -220,10 +221,22 @@ class PersistentDownloadManagerTest {
             )
         )
 
+        // The injected fault must actually have been served first.
+        val mid = awaitRecord(id) {
+            it.state == FluxState.RETRY_WAIT || it.state == FluxState.COMPLETED
+        }
+        assertEquals(
+            "first response must be the injected 503, got ${dispatcher.responseCodes()}",
+            503, dispatcher.responseCodes().firstOrNull(),
+        )
+        assertEquals(
+            "must pass through RETRY_WAIT with retryCount=1 (state=${mid.state})",
+            1, mid.retryCount,
+        )
+
         val rec = awaitRecord(id) { it.state == FluxState.COMPLETED }
         assertEquals("one bounded retry consumed", 1, rec.retryCount)
         assertArrayEquals(data, file.readBytes())
-        // Observe RETRY_WAIT happened (it is on the path to COMPLETED).
         assertTrue(server.requestCount >= 2)
     }
 
