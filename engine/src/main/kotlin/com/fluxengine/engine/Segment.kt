@@ -50,4 +50,28 @@ object SegmentPlanner {
         }
         return out
     }
+
+    /**
+     * Complement of [done] inside `[start, endExclusive)` (spec §11 resume
+     * from exact committed ranges): merged, sorted gaps that exactly cover
+     * what is NOT yet durable. Overlaps inside [done] are unioned first.
+     */
+    fun remaining(done: List<Segment>, start: Long, endExclusive: Long): List<Segment> {
+        require(endExclusive > start)
+        val clipped = done
+            .mapNotNull { s ->
+                val from = maxOf(s.start, start)
+                val to = minOf(s.endExclusive, endExclusive)
+                if (to > from) Segment(from, to) else null
+            }
+            .sortedBy { it.start }
+        val gaps = ArrayList<Segment>()
+        var cursor = start
+        for (s in clipped) {
+            if (s.start > cursor) gaps.add(Segment(cursor, s.start))
+            cursor = maxOf(cursor, s.endExclusive)
+        }
+        if (cursor < endExclusive) gaps.add(Segment(cursor, endExclusive))
+        return gaps
+    }
 }

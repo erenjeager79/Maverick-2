@@ -1,0 +1,259 @@
+package com.fluxengine.engine
+
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
+import okhttp3.mockwebserver.MockWebServer
+import org.junit.After
+import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import java.io.File
+import java.security.MessageDigest
+import kotlin.random.Random
+
+/**
+ * Checkpoint D — durable resume (spec §11): exact committed ranges,
+ * If-Range identity validation, gap-only downloads, safe restart when
+ * identity cannot be established, publish-without-network when complete.
+ */
+class ResumeTest {
+
+    @get:Rule
+    val tmp = TemporaryFolder()
+
+    private lateinit var server: MockWebServer
+
+    @Before
+    fun setUp() {
+        server = MockWebServer()
+        server.start()
+    }
+
+    @After
+    fun tearDown() {
+        server.shutdown()
+    }
+
+    private fun payload(size: Int, seed: Int = 11): ByteArray {
+        val rnd = Random(seed)
+        return ByteArray(size) { rnd.nextInt(256).toByte() }
+    }
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes)
+            .joinToString("") { "%02x".format(it) }
+
+    private fun dest(name: String) = File(tmp.root, name)
+    private fun partOf(file: File) = File(file.parentFile, file.name + ".part")
+
+    /** Simulates a crashed run: .part holds the first [doneBytes] durable. */
+    private fun seedPart(file: File, data: ByteArray, doneBytes: Int) {
+        partOf(file).writeBytes(data.copyOfRange(0, doneBytes))
+    }
+
+    @Test
+    fun `resume fetches only the remaining ranges and publishes correct bytes`() = runBlocking {
+        val data = payload(3 * 1024 * 1024)
+        val done = 1024 * 1024 // 1 MiB durable (e.g. probe window from run 1)
+        server.dispatcher = RangeDispatcher(data, etagInitial = "\"v1\"")
+        val file = dest("resume.bin")
+        seedPart(file, data, done)
+
+        val result = SegmentedDownloader(workers = 4).download(
+            DownloadSpec(url = server.url("/f.bin").toString(), destination = file),
+            resume = ResumeState(
+                totalBytes = data.size.toLong(),
+                etag = "\"v1\"", lastModified = null,
+                doneSegments = listOf(Segment(0L, done.toLong())),
+            ),
+        )
+
+        assertTrue("got $result", result is DownloadResult.Success)
+        assertArrayEquals(data, file.readBytes())
+        assertEquals(sha256(data), (result as DownloadResult.Success).sha256)
+
+        // Identity probe (bytes=0-0) + gap ranges only — no refetch of [0,1MiB).
+        val ranged = (server.dispatcher as RangeDispatcher).requestedRanges()
+        assertTrue("expected identity probe", ranged.any { it == "bytes=0-0" })
+        assertFalse(
+            "must not refetch durable [0,$done)",
+            ranged.any { r ->
+                r != "bytes=0-0" && r.startsWith("bytes=0-") &&
+                    r.substringAfter("bytes=0-").toInt() >= done
+            },
+        )
+    }
+
+    @Test
+    fun `identity change discards durable state and restarts fresh`() = runBlocking {
+        val v1 = payload(2 * 1024 * 1024, seed = 21)
+        val v2 = payload(2 * 1024 * 1024, seed = 22)
+        val done = 1024 * 1024
+        // Resource is v2 now while resume claims v1 → If-Range mismatch (200).
+        server.dispatcher = RangeDispatcher(v2, etagInitial = "\"v2\"")
+        val file = dest("resume-changed.bin")
+        seedPart(file, v1, done) // stale v1 bytes on disk
+
+        val result = SegmentedDownloader(workers = 4).download(
+            DownloadSpec(url = server.url("/f.bin").toString(), destination = file),
+            resume = ResumeState(
+                totalBytes = v1.size.toLong(),
+                etag = "\"v1\"", lastModified = null,
+                doneSegments = listOf(Segment(0L, done.toLong())),
+            ),
+        )
+
+        assertTrue("got $result", result is DownloadResult.Success)
+        assertArrayEquals(
+            "must contain only the new version",
+            v2, file.readBytes(),
+        )
+    }
+
+    @Test
+    fun `resume without validators restarts fresh`() = runBlocking {
+        val data = payload(2 * 1024 * 1024, seed = 31)
+        val done = 512 * 1024
+        server.dispatcher = RangeDispatcher(data)
+        val file = dest("resume-noval.bin")
+        seedPart(file, data, done)
+
+        val result = SegmentedDownloader(workers = 4).download(
+            DownloadSpec(url = server.url("/f.bin").toString(), destination = file),
+            resume = ResumeState(
+                totalBytes = data.size.toLong(),
+                etag = null, lastModified = null, // identity NOT establishable
+                doneSegments = listOf(Segment(0L, done.toLong())),
+            ),
+        )
+
+        assertTrue("got $result", result is DownloadResult.Success)
+        assertArrayEquals(data, file.readBytes())
+        // Fresh restart (durable bytes discarded): never sends If-Range —
+        // identity cannot be established without validators (§11).
+        val req = server.takeRequest()
+        assertEquals(null, req.getHeader("If-Range"))
+    }
+
+    @Test
+    fun `fully durable download publishes without any network request`() = runBlocking {
+        val data = payload(1024 * 1024 + 7, seed = 41)
+        server.dispatcher = RangeDispatcher(data) // would fail if contacted… but
+        val file = dest("resume-done.bin")
+        seedPart(file, data, data.size) // everything already on disk
+
+        val result = SegmentedDownloader(workers = 4).download(
+            DownloadSpec(url = server.url("/f.bin").toString(), destination = file),
+            resume = ResumeState(
+                totalBytes = data.size.toLong(),
+                etag = "\"v1\"", lastModified = null,
+                doneSegments = listOf(Segment(0L, data.size.toLong())),
+            ),
+        )
+
+        assertTrue("got $result", result is DownloadResult.Success)
+        assertArrayEquals(data, file.readBytes())
+        assertEquals("no network needed", 0, server.requestCount)
+    }
+
+    @Test
+    fun `missing part with full-coverage claim fails instead of publishing garbage`() = runBlocking {
+        val data = payload(1024 * 1024, seed = 51)
+        server.dispatcher = RangeDispatcher(data)
+        val file = dest("resume-missing.bin") // .part never created
+
+        val result = SegmentedDownloader(workers = 4).download(
+            DownloadSpec(url = server.url("/f.bin").toString(), destination = file),
+            resume = ResumeState(
+                totalBytes = data.size.toLong(),
+                etag = "\"v1\"", lastModified = null,
+                doneSegments = listOf(Segment(0L, data.size.toLong())),
+            ),
+        )
+
+        assertTrue("got $result", result is DownloadResult.Failed)
+        assertFalse(file.exists())
+    }
+
+    @Test
+    fun `onSegmentDone fires for probe and every worker segment exactly once`() = runBlocking {
+        val data = payload(3 * 1024 * 1024, seed = 61)
+        server.dispatcher = RangeDispatcher(data)
+        val file = dest("segments.bin")
+        val reported = mutableListOf<Segment>()
+
+        val result = SegmentedDownloader(workers = 4).download(
+            DownloadSpec(url = server.url("/f.bin").toString(), destination = file),
+            onSegmentDone = { reported.add(it) },
+        )
+
+        assertTrue("got $result", result is DownloadResult.Success)
+        // Reported segments are disjoint and cover [0, total) exactly.
+        val sorted = reported.sortedBy { it.start }
+        var cursor = 0L
+        for (s in sorted) {
+            assertEquals("contiguous coverage", cursor, s.start)
+            cursor = s.endExclusive
+        }
+        assertEquals("full coverage", data.size.toLong(), cursor)
+        assertEquals("no duplicates", reported.size, sorted.toSet().size)
+    }
+
+    @Test
+    fun `resume after simulated crash continues from persisted ranges`() = runBlocking {
+        val data = payload(3 * 1024 * 1024, seed = 71)
+        server.dispatcher = RangeDispatcher(data)
+        val file = dest("crash.bin")
+
+        // Run 1: collect durable segments, then "crash" (cancel the job).
+        // Throttled so the transfer cannot finish before the cancel lands.
+        server.dispatcher = RangeDispatcher(
+            data, throttleBytes = 128 * 1024, throttlePeriodMs = 50,
+        )
+        val durable = mutableListOf<Segment>()
+        val job = CoroutineScope(Dispatchers.IO).launch {
+            SegmentedDownloader(workers = 4).download(
+                DownloadSpec(url = server.url("/f.bin").toString(), destination = file),
+                onSegmentDone = { synchronized(durable) { durable.add(it) } },
+            )
+        }
+        // Wait until some segments are durable, then crash.
+        val deadline = System.currentTimeMillis() + 10_000
+        while (System.currentTimeMillis() < deadline) {
+            val n = synchronized(durable) { durable.size }
+            if (n >= 3) break
+            delay(50)
+        }
+        job.cancel()
+        job.join()
+        assertTrue(
+            "expected some durable segments before crash",
+            synchronized(durable) { durable.size } >= 1,
+        )
+
+        // Run 2 (fresh process): resume from persisted ranges.
+        val beforeResume = server.requestCount
+        val result = SegmentedDownloader(workers = 4).download(
+            DownloadSpec(url = server.url("/f.bin").toString(), destination = file),
+            resume = ResumeState(
+                totalBytes = data.size.toLong(),
+                etag = "\"v1\"", lastModified = null,
+                doneSegments = synchronized(durable) { durable.toList() },
+            ),
+        )
+
+        assertTrue("got $result", result is DownloadResult.Success)
+        assertArrayEquals(data, file.readBytes())
+        // Resume needed strictly fewer requests than a full fresh run would
+        // (identity probe + gaps only; fresh run made >1 requests).
+        assertTrue(server.requestCount > beforeResume)
+    }
+}

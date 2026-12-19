@@ -23,29 +23,43 @@ import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
 /**
- * FLUX SCHEDULER — segmented parallel range downloader (spec §04/§08).
+ * Durable resume input (spec §11): total size, resource validators and the
+ * exact committed ranges restored from persistence after process death.
+ */
+data class ResumeState(
+    val totalBytes: Long,
+    val etag: String?,
+    val lastModified: String?,
+    val doneSegments: List<Segment>,
+) {
+    /**
+     * Identity must be establishable before any durable byte is trusted
+     * (§11: use strong validators; restart safely otherwise).
+     */
+    fun canResume(): Boolean =
+        totalBytes > 0 &&
+            (etag != null || lastModified != null) &&
+            doneSegments.any { it.length > 0 }
+}
+
+/**
+ * FLUX SCHEDULER — segmented parallel range downloader (spec §04/§08/§11).
  *
- * Design (checkpoint C):
- *  - Phase 1 (probe): one ranged GET `bytes=0-(W-1)` decides the mode:
- *      * 200 → server ignores Range → the response IS the whole file →
- *        reuse it as a single stream (§06 reuse useful initial bytes).
- *      * 206 covering the entire file → same reuse (small files).
- *      * 206 partial → write the probe window, learn total size + validators,
- *        launch workers for the remainder.
- *      * anything else (416, invalid Content-Range) → safe fallback: fresh
- *        single-stream request.
- *  - Phase 2: workers pull small [Segment]s from a shared queue (dynamic
- *    bounded ranges, exclusive ownership, no overlap/gaps — §08). Positional
- *    writes into one shared `.part` channel. On failure only the *uncommitted
- *    remainder* is requeued with an incremented bounded retry count (§08
- *    coordinated ownership transfer, §11 bounded budgets).
- *  - Consistency: every 206 must echo our exact segment bounds and total;
- *    `If-Range` carries the probe's validator. Any 200/416/mismatch aborts
- *    all workers and falls back to a fresh single stream — bytes from
- *    different resource versions are never combined (§08).
- *  - Completion: coverage check (committed == total) → SHA-256 re-read →
- *    publish rename (§01/§10).
- *  - Single worker ⇒ plain [SingleStreamDownloader] (no probe overhead).
+ * Modes:
+ *  - **Fresh**: 1 MiB probe → 200/whole-206 reuse as single (§06), partial
+ *    window + worker pool over dynamic bounded segments, 416/invalid →
+ *    fresh single fallback.
+ *  - **Resume** ([ResumeState]): gaps = complement of durable committed
+ *    ranges; a `bytes=0-0` If-Range identity probe validates the resource
+ *    before any existing byte is kept (mismatch/200/416 → safe restart via
+ *    fresh single stream). Workers fetch only the gaps.
+ *
+ * Invariants: every 206 must echo exact bounds + total; any 200/416/
+ * mismatch aborts all workers and restarts single — bytes of different
+ * resource versions are never combined (§08). Completion: on-disk coverage
+ * == total → sequential SHA-256 re-read → fsync → publish rename (§01/§10).
+ * [onSegmentDone] fires only after `FileChannel.force` — persisted ranges
+ * are durable, never optimistic (§11).
  */
 class SegmentedDownloader(
     private val transport: HttpTransport = OkHttpTransport(),
@@ -60,7 +74,7 @@ class SegmentedDownloader(
         /** Segments per worker: small dynamically pulled ranges (§08). */
         const val SEGMENTS_PER_WORKER = 4
 
-        /** Bounded retry budget per segment (§11 full budgets come in D). */
+        /** Bounded retry budget per segment (§11 full budgets come with D). */
         const val MAX_SEGMENT_RETRIES = 3
     }
 
@@ -73,14 +87,18 @@ class SegmentedDownloader(
         spec: DownloadSpec,
         onProgress: (DownloadProgress) -> Unit = {},
         onHeaders: (ResponseMetadata) -> Unit = {},
-    ): DownloadResult = downloadInternal(spec, onProgress, onHeaders)
+        resume: ResumeState? = null,
+        onSegmentDone: suspend (Segment) -> Unit = {},
+    ): DownloadResult = downloadInternal(spec, onProgress, onHeaders, resume, onSegmentDone)
 
     suspend fun downloadCatching(
         spec: DownloadSpec,
         onProgress: (DownloadProgress) -> Unit = {},
         onHeaders: (ResponseMetadata) -> Unit = {},
+        resume: ResumeState? = null,
+        onSegmentDone: suspend (Segment) -> Unit = {},
     ): DownloadResult = try {
-        download(spec, onProgress, onHeaders)
+        download(spec, onProgress, onHeaders, resume, onSegmentDone)
     } catch (e: CancellationException) {
         throw e
     } catch (e: IOException) {
@@ -92,11 +110,30 @@ class SegmentedDownloader(
         spec: DownloadSpec,
         onProgress: (DownloadProgress) -> Unit,
         onHeaders: (ResponseMetadata) -> Unit,
+        resume: ResumeState?,
+        onSegmentDone: suspend (Segment) -> Unit,
     ): DownloadResult = withContext(Dispatchers.IO) {
+        if (resume != null && resume.canResume()) {
+            return@withContext resumeFlow(
+                spec, resume, onProgress, onHeaders, onSegmentDone,
+            )
+        }
         if (workers <= 1) {
             return@withContext singleStream.download(spec, onProgress, onHeaders)
         }
+        freshFlow(spec, onProgress, onHeaders, onSegmentDone)
+    }
 
+    // ------------------------------------------------------------------
+    // Fresh download: probe → workers → finish
+    // ------------------------------------------------------------------
+
+    private suspend fun freshFlow(
+        spec: DownloadSpec,
+        onProgress: (DownloadProgress) -> Unit,
+        onHeaders: (ResponseMetadata) -> Unit,
+        onSegmentDone: suspend (Segment) -> Unit,
+    ): DownloadResult = withContext(Dispatchers.IO) {
         val startedAt = System.nanoTime()
         val destination = spec.destination
         val partFile = File(destination.parentFile, destination.name + ".part")
@@ -165,15 +202,14 @@ class SegmentedDownloader(
                 // Safe fallback: nothing written yet; fresh GET (§08).
                 return@withContext singleStream.download(spec, onProgress, onHeaders)
 
-            is ProbeOutcome.Partial -> parallelFromProbe(
+            is ProbeOutcome.Partial -> partialToWorkers(
                 spec, outcome, startedAt, partFile, destination,
-                onProgress, onHeaders,
+                onProgress, onHeaders, onSegmentDone,
             )
         }
     }
 
-    /** Phase-1 partial outcome → write probe window → parallel workers → verify/publish. */
-    private suspend fun parallelFromProbe(
+    private suspend fun partialToWorkers(
         spec: DownloadSpec,
         partial: ProbeOutcome.Partial,
         startedAt: Long,
@@ -181,21 +217,13 @@ class SegmentedDownloader(
         destination: File,
         onProgress: (DownloadProgress) -> Unit,
         onHeaders: (ResponseMetadata) -> Unit,
+        onSegmentDone: suspend (Segment) -> Unit,
     ): DownloadResult = withContext(Dispatchers.IO) {
         val response = partial.response
         val total = partial.range.total!!
         val probeBytesExpected = partial.range.endInclusive + 1L
 
-        val metadata = ResponseMetadata(
-            finalUrl = response.finalUrl,
-            fileName = ContentDisposition.fileName(response.header("Content-Disposition")),
-            contentType = response.header("Content-Type"),
-            contentLength = total,
-            etag = response.header("ETag"),
-            lastModified = response.header("Last-Modified"),
-            acceptRangesHint = true, // a real 206 proves range support (§06)
-            redirectCount = response.redirects,
-        )
+        val metadata = metadataFromResponse(response, total, acceptRanges = true)
         onHeaders(metadata)
         val headersAt = System.nanoTime()
 
@@ -233,6 +261,8 @@ class SegmentedDownloader(
             // Server under-delivered the promised range → fall back safely.
             return@withContext singleStream.download(spec, onProgress, onHeaders)
         }
+        // Durable checkpoint: probe window is fsynced → report it (§11).
+        onSegmentDone(Segment(0L, probeBytes))
         onProgress(DownloadProgress(probeBytes, total, 0L))
 
         // ---- Phase 2: parallel workers on [probeBytes, total) ----
@@ -243,22 +273,176 @@ class SegmentedDownloader(
         ).forEach { queue.add(WorkItem(it)) }
 
         val bytesDone = AtomicLong(probeBytes)
-        val abortReason = AtomicReference<String?>(null)
-        val ifRangeHeaders = buildMap {
-            putAll(spec.headers)
-            val etag = metadata.etag
-            val lastMod = metadata.lastModified
-            if (etag != null) put("If-Range", etag)
-            else if (lastMod != null) put("If-Range", lastMod)
+        val transferStart = System.nanoTime()
+
+        val abort = runWorkers(
+            spec = spec, queue = queue, total = total,
+            ifRangeHeaders = withValidators(spec, metadata.etag, metadata.lastModified),
+            bytesDone = bytesDone, onProgress = onProgress,
+            onSegmentDone = onSegmentDone, initialDone = probeBytes,
+        )
+
+        return@withContext reconcileAndFinish(
+            abort = abort, spec = spec, partFile = partFile,
+            destination = destination, total = total, metadata = metadata,
+            startedAt = startedAt, headersAt = headersAt,
+            transferStart = transferStart, probeFirstByteAt = probeFirstByteAt,
+            onProgress = onProgress, onHeaders = onHeaders,
+        )
+    }
+
+    // ------------------------------------------------------------------
+    // Resume: identity probe over gaps of durable committed ranges (§11)
+    // ------------------------------------------------------------------
+
+    private suspend fun resumeFlow(
+        spec: DownloadSpec,
+        resume: ResumeState,
+        onProgress: (DownloadProgress) -> Unit,
+        onHeaders: (ResponseMetadata) -> Unit,
+        onSegmentDone: suspend (Segment) -> Unit,
+    ): DownloadResult = withContext(Dispatchers.IO) {
+        val startedAt = System.nanoTime()
+        val destination = spec.destination
+        val partFile = File(destination.parentFile, destination.name + ".part")
+        val total = resume.totalBytes
+        val gaps = SegmentPlanner.remaining(resume.doneSegments, 0L, total)
+        val durableBytes = total - gaps.sumOf { it.length }
+
+        // Everything durable already: verify + publish without any network.
+        if (gaps.isEmpty()) {
+            if (!partFile.exists() || partFile.length() != total) {
+                partFile.delete()
+                return@withContext DownloadResult.Failed(
+                    null, "Durable ranges claim full coverage but .part is missing/short"
+                )
+            }
+            val metadata = resumeMetadata(spec, resume, startedAt, acceptRanges = true)
+            onHeaders(metadata)
+            onProgress(DownloadProgress(total, total, 0L))
+            return@withContext verifyAndPublish(
+                partFile, destination, spec, total, metadata,
+                startedAt, headersAt = startedAt, transferStart = startedAt,
+                probeFirstByteAt = 0L,
+            )
         }
 
+        // ---- Identity probe: cheap 1-byte range with If-Range (§11) ----
+        val identity = try {
+            transport.execute(
+                url = spec.url,
+                headers = withValidators(spec, resume.etag, resume.lastModified),
+                rangeInclusive = 0L..0L,
+                job = currentCoroutineContext().job,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: IOException) {
+            return@withContext DownloadResult.Failed(
+                null, "${e.javaClass.simpleName}: ${e.message ?: "I/O error"}"
+            )
+        }
+        val identityOk = identity.use { resp ->
+            resp.code == 206 &&
+                ContentRangeParser.parse(resp.header("Content-Range"))
+                    ?.let { it.start == 0L && it.total == total } == true
+        }
+        if (!identityOk) {
+            // Resource changed, ranges unsupported, or broken server:
+            // discard durable state and restart safely with a fresh stream.
+            partFile.delete()
+            return@withContext singleStream.download(spec, onProgress, onHeaders)
+        }
+
+        val metadata = resumeMetadata(spec, resume, startedAt, acceptRanges = true)
+        onHeaders(metadata)
+        val headersAt = System.nanoTime()
+        onProgress(DownloadProgress(durableBytes, total, 0L))
+
+        // ---- Workers over the gaps only ----
+        val queue = ConcurrentLinkedQueue<WorkItem>()
+        gaps.flatMap { g -> SegmentPlanner.plan(g.start, g.endExclusive, workers) }
+            .forEach { queue.add(WorkItem(it)) }
+
+        val bytesDone = AtomicLong(durableBytes)
+        val transferStart = System.nanoTime()
+
+        val abort = runWorkers(
+            spec = spec, queue = queue, total = total,
+            ifRangeHeaders = withValidators(spec, resume.etag, resume.lastModified),
+            bytesDone = bytesDone, onProgress = onProgress,
+            onSegmentDone = onSegmentDone, initialDone = durableBytes,
+        )
+
+        return@withContext reconcileAndFinish(
+            abort = abort, spec = spec, partFile = partFile,
+            destination = destination, total = total, metadata = metadata,
+            startedAt = startedAt, headersAt = headersAt,
+            transferStart = transferStart, probeFirstByteAt = 0L,
+            onProgress = onProgress, onHeaders = onHeaders,
+        )
+    }
+
+    // ------------------------------------------------------------------
+    // Shared phases
+    // ------------------------------------------------------------------
+
+    private fun withValidators(
+        spec: DownloadSpec, etag: String?, lastModified: String?,
+    ): Map<String, String> = buildMap {
+        putAll(spec.headers)
+        if (etag != null) put("If-Range", etag)
+        else if (lastModified != null) put("If-Range", lastModified)
+    }
+
+    private fun metadataFromResponse(
+        response: TransportResponse, total: Long, acceptRanges: Boolean,
+    ) = ResponseMetadata(
+        finalUrl = response.finalUrl,
+        fileName = ContentDisposition.fileName(response.header("Content-Disposition")),
+        contentType = response.header("Content-Type"),
+        contentLength = total,
+        etag = response.header("ETag"),
+        lastModified = response.header("Last-Modified"),
+        acceptRangesHint = acceptRanges,
+        redirectCount = response.redirects,
+    )
+
+    private fun resumeMetadata(
+        spec: DownloadSpec, resume: ResumeState, startedAt: Long, acceptRanges: Boolean,
+    ) = ResponseMetadata(
+        finalUrl = spec.url,
+        fileName = null,
+        contentType = null,
+        contentLength = resume.totalBytes,
+        etag = resume.etag,
+        lastModified = resume.lastModified,
+        acceptRangesHint = acceptRanges,
+        redirectCount = 0,
+    )
+
+    /** Worker pool + progress emitter; returns the abort reason (null = ok). */
+    private suspend fun runWorkers(
+        spec: DownloadSpec,
+        queue: ConcurrentLinkedQueue<WorkItem>,
+        total: Long,
+        ifRangeHeaders: Map<String, String>,
+        bytesDone: AtomicLong,
+        onProgress: (DownloadProgress) -> Unit,
+        onSegmentDone: suspend (Segment) -> Unit,
+        initialDone: Long,
+    ): String? = withContext(Dispatchers.IO) {
+        val abortReason = AtomicReference<String?>(null)
+        val partFile = File(
+            spec.destination.parentFile, spec.destination.name + ".part"
+        )
         val raf = RandomAccessFile(partFile, "rw")
         val channel = raf.channel
         val transferStart = System.nanoTime()
-        var lastProgressBytes = probeBytes
+        var lastProgressBytes = initialDone
         var lastProgressAt = transferStart
 
-        val abort: String? = try {
+        try {
             supervisorScope {
                 val workerJobs = List(workers) {
                     launch {
@@ -266,6 +450,7 @@ class SegmentedDownloader(
                             spec = spec, queue = queue, channel = channel,
                             total = total, ifRangeHeaders = ifRangeHeaders,
                             bytesDone = bytesDone, abortReason = abortReason,
+                            onSegmentDone = onSegmentDone,
                         )
                     }
                 }
@@ -290,8 +475,26 @@ class SegmentedDownloader(
             runCatching { channel.close() }
             runCatching { raf.close() }
         }
+    }
 
-        // ---- Reconcile: fallback only with no writers alive (§08) ----
+    /**
+     * Abort reconcile → coverage → SHA-256 re-read → publish (§01/§08/§10).
+     * Fallbacks happen only with no writers alive.
+     */
+    private suspend fun reconcileAndFinish(
+        abort: String?,
+        spec: DownloadSpec,
+        partFile: File,
+        destination: File,
+        total: Long,
+        metadata: ResponseMetadata,
+        startedAt: Long,
+        headersAt: Long,
+        transferStart: Long,
+        probeFirstByteAt: Long,
+        onProgress: (DownloadProgress) -> Unit,
+        onHeaders: (ResponseMetadata) -> Unit,
+    ): DownloadResult = withContext(Dispatchers.IO) {
         when (abort) {
             null -> { /* all segments committed */ }
             "range-not-honored", "range-rejected", "range-mismatch" ->
@@ -301,17 +504,35 @@ class SegmentedDownloader(
                     null, "Parallel transfer failed: $abort"
                 )
         }
-
         // Throwing here (not deleting) when cancelled preserves .part (§11).
         currentCoroutineContext().ensureActive()
-        if (bytesDone.get() != total) {
+        verifyAndPublish(
+            partFile, destination, spec, total, metadata,
+            startedAt, headersAt, transferStart, probeFirstByteAt,
+        )
+    }
+
+    /** On-disk coverage → fsync → sequential SHA-256 → rename (§01/§10). */
+    private suspend fun verifyAndPublish(
+        partFile: File,
+        destination: File,
+        spec: DownloadSpec,
+        total: Long,
+        metadata: ResponseMetadata,
+        startedAt: Long,
+        headersAt: Long,
+        transferStart: Long,
+        probeFirstByteAt: Long,
+    ): DownloadResult = withContext(Dispatchers.IO) {
+        // Coverage against actual bytes on disk — never trust accounting alone.
+        val onDisk = partFile.length()
+        if (onDisk != total) {
             partFile.delete()
             return@withContext DownloadResult.Failed(
-                null, "Incomplete coverage: ${bytesDone.get()} of $total bytes"
+                null, "Incomplete coverage: $onDisk of $total bytes"
             )
         }
 
-        // ---- VERIFYING (§01): sequential re-read for SHA-256 ----
         val verifyStart = System.nanoTime()
         RandomAccessFile(partFile, "rw").use { it.fd.sync() } // durability (§10)
         val digest = MessageDigest.getInstance("SHA-256")
@@ -334,7 +555,6 @@ class SegmentedDownloader(
         }
         val verifyEnd = System.nanoTime()
 
-        // ---- PUBLISHING (§10) ----
         val publishStart = System.nanoTime()
         if (destination.exists() && !destination.delete()) {
             return@withContext DownloadResult.Failed(
@@ -369,6 +589,10 @@ class SegmentedDownloader(
         )
     }
 
+    // ------------------------------------------------------------------
+    // Worker loop
+    // ------------------------------------------------------------------
+
     private sealed interface ProbeOutcome {
         data class WholeFile(val response: TransportResponse) : ProbeOutcome
         data class Partial(
@@ -379,7 +603,6 @@ class SegmentedDownloader(
         data class HardFail(val result: DownloadResult) : ProbeOutcome
     }
 
-    /** One worker: pull segments until the queue is empty or an abort fires. */
     private suspend fun workerLoop(
         spec: DownloadSpec,
         queue: ConcurrentLinkedQueue<WorkItem>,
@@ -388,6 +611,7 @@ class SegmentedDownloader(
         ifRangeHeaders: Map<String, String>,
         bytesDone: AtomicLong,
         abortReason: AtomicReference<String?>,
+        onSegmentDone: suspend (Segment) -> Unit,
     ) {
         while (true) {
             if (abortReason.get() != null) return
@@ -442,6 +666,10 @@ class SegmentedDownloader(
                                     "truncated range: $committed/${seg.length}"
                                 )
                             }
+                            // Durability before reporting (§11): force the
+                            // bytes, then let the caller persist the range.
+                            channel.force(false)
+                            onSegmentDone(seg)
                         }
 
                         resp.code == 200 -> {
@@ -503,8 +731,6 @@ class SegmentedDownloader(
         }
         if (committed < seg.length) {
             queue.add(WorkItem(seg.progressed(committed), item.retries + 1))
-        } else {
-            // Fully committed but errored after: nothing to redo.
         }
     }
 }

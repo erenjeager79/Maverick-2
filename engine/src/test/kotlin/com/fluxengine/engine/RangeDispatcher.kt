@@ -34,8 +34,12 @@ class RangeDispatcher(
     @Volatile var etag: String? = etagInitial
     private val requestCount = AtomicInteger(0)
     private val truncated = AtomicInteger(0)
+    private val rangesSeen = java.util.concurrent.CopyOnWriteArrayList<String>()
 
     fun requestCount(): Int = requestCount.get()
+
+    /** Every `Range` header the server has seen, in order (test assertions). */
+    fun requestedRanges(): List<String> = rangesSeen.toList()
 
     override fun dispatch(request: RecordedRequest): MockResponse {
         val n = requestCount.incrementAndGet()
@@ -47,6 +51,7 @@ class RangeDispatcher(
         }
 
         val range = request.getHeader("Range")
+        if (range != null) rangesSeen.add(range)
 
         if (!honorRanges || range == null) {
             return fullResponse()
