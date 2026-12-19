@@ -35,7 +35,7 @@
 - #12 trailing lambda rebound to onHeaders after signature change.
 - (nothing pending)
 
-### [Unreleased] — Checkpoint C
+### [Unreleased] — Checkpoint C (green: run 50542122840, 60/60, 4.12× bench)
 
 #### Added
 - `HttpTransport` interface, `OkHttpTransport` (manual redirects, credential

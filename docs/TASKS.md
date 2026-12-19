@@ -62,4 +62,5 @@ features on unresolved defects.
 - [x] C4 Tests: `RangeDispatcher` fault-injection helper (honor/ignore ranges,
       etag change, truncation, 416, throttle) + fixed-worker benchmark writing
       `engine/build/benchmark-results.txt` (collect_report.py includes it).
-- [x] C5 CI green (60 tests) + benchmark results present in CI_REPORT.
+- [x] C5 CI green (60 tests) + benchmark results present in CI_REPORT. — DONE: run `50542122840`,
+  60/60, benchmark serial 1525 ms / parallel 370 ms / 4.12×.

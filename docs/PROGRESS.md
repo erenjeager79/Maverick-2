@@ -67,4 +67,7 @@
   `SegmentedBenchmarkTest` (4 MiB throttled serial vs parallel) writes
   `engine/build/benchmark-results.txt`, folded into `docs/CI_REPORT.md` by
   `collect_report.py` (§12 benchmark channel opened).
-- Status: pushed; CI run green (run id + APK/SHA recorded below when collected).
+- Status: **CI GREEN** run `50542122840` (commit `a3e0473`) — tests **60/60**, lint pass, APK 13,777,255 B,
+  SHA-256 `066505c1f83425292d7347fa48a9cdaadd0524bea62d4ea090712cc1be1d7c78`.
+- Benchmark (throttled 256KiB/100ms, 4 MiB): serial 1525 ms → parallel 370 ms = **4.12× speedup**
+  (first measured useful-win datapoint, §12/§14; CI-published via collect_report.py).
