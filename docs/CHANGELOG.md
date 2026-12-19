@@ -1,10 +1,27 @@
 # CHANGELOG (spec §23)
 
-## 0.1.0-a1 — 2026-12-19
+## 0.1.0-a1 — 2026-12-19 — CHECKPOINT A ✅
 ### Added
 - Phase 0: environment probe, verified dependency versions, project memory docs.
-- Checkpoint A code: :engine single-stream downloader with SHA-256 verification
-  and .part publication; :app Compose Screen 1 (paste & download, progress,
-  cancel/retry/open/share/remove); share-URL intake.
-- 10 MockWebServer unit tests + 7 URL validator tests.
-- CI: test + lint + assembleDebug + CI_REPORT.md + APK artifact upload.
+- Checkpoint A: :engine single-stream downloader (streamed, 64 KiB buffer,
+  FileChannel partial-write handling, `.part` + SHA-256 + rename publication,
+  structured cancellation via Call.cancel); UrlValidator; FluxState enum (16
+  states); :app Compose Screen 1 (paste & download, progress, live speed,
+  cancel/retry/open/share/remove, share-intent intake), spec palette theme.
+- 18 unit tests (MockWebServer fault injection + URL validation).
+- CI: test + lint + assembleDebug + CI_REPORT.md + APK artifact.
+### Fixed (defects found by CI, all surgical)
+1. AGP 9 built-in Kotlin: removed fatal kotlin-android plugin.
+2. Custom build type: `create("benchmark")` instead of accessor.
+3. `matchingFallbacks` is a val list — mutate, don't assign.
+4. Missing `kotlinx.coroutines.isActive` import.
+5. compileSdk must be 37.1 (Compose BOM) — verified `compileSdk { version =
+   release(37) { minorApiLevel = 1 } }` DSL from official docs.
+6. `fileNameFromUrl` returned host as filename for pathless URLs.
+7. Truncation test: transport IOException is a valid failure classification.
+8-10. Lint warnings: okhttp `api()` exposure, platform clipboard, try/catch.
+11. Clipboard read: `getText()` doesn't exist on new Clipboard API — used
+   platform ClipboardManager (verified stable API).
+
+## Unreleased
+- (nothing pending)

@@ -24,9 +24,9 @@ KNOWN LIMITATION / UNVERIFIED.
 | REQ-15 | §13 | FLUX BENCH monotonic metrics | NOT STARTED | — (ckpt C+) |
 | REQ-16 | §14 | Foreground service, notifications, background rules | NOT STARTED | — (ckpt D) |
 | REQ-17 | §15 | Compose M3 UI, exact palette, 3 screens | IN PROGRESS (Screen 1 basic) | — |
-| REQ-18 | §15 | No fake progress / no clipboard monitoring | IMPLEMENTED | (indeterminate bar when unknown length) |
-| REQ-19 | §20 | MockWebServer fault-injection suite | IN PROGRESS (10 tests) | SingleStreamDownloaderTest |
-| REQ-20 | §21 | Checkpoint A first APK | IN PROGRESS | CI build.yml |
+| REQ-18 | §15 | No fake progress / no clipboard monitoring | IMPLEMENTED | (indeterminate bar when unknown length; paste reads clipboard only on button tap) |
+| REQ-19 | §20 | MockWebServer fault-injection suite | IMPLEMENTED (18 tests) | SingleStreamDownloaderTest + UrlValidatorTest — 18/18 green |
+| REQ-20 | §21 | Checkpoint A first APK | **COMPILED + UNIT TESTED** | CI run 50529361591: SUCCESS; APK artifact `flux-debug-apk` |
 | REQ-21 | §22 | Gradle wrapper, pinned versions, CI, APK artifacts | IMPLEMENTED | CI runs on push |
 | REQ-22 | §23 | Persistent docs/memory | IMPLEMENTED | this file |
 | REQ-23 | §25 | Honest status labels, no fabrication | ACTIVE | — |

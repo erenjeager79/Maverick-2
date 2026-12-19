@@ -9,6 +9,8 @@ Primary metric: verified useful file bytes / total elapsed time.
 1. Read this file, `docs/PROGRESS.md`, `docs/DECISIONS.md`, `docs/KNOWN_ISSUES.md`.
 2. Inspect actual repository state: `git status`, `git log --oneline -5`, current branch.
 3. Identify the last successful checkpoint (see PROGRESS.md).
+   **CURRENT: Checkpoint A COMPLETE (2026-12-19). Next: Checkpoint B (FLUX
+   RESOLVE) — start at task B1 in docs/TASKS.md.**
 4. Continue from the next incomplete micro-task in `docs/TASKS.md`.
 5. NEVER regenerate working components because conversation context was lost.
 6. NEVER overwrite unrelated user changes.

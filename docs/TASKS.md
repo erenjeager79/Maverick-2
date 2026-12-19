@@ -3,25 +3,28 @@
 Rule: one objective per task; INSPECT→…→CHECKPOINT cycle; never stack new
 features on unresolved defects.
 
-## Checkpoint A — first working APK (§21)
+## Checkpoint A — first working APK (§21) ✅ DONE 2026-12-19
 - [x] A0 Gradle wrapper + version catalog (versions verified via stable-probe)
 - [x] A1 :engine/:app module skeletons, manifest, theme/palette
 - [x] A2 UrlValidator (validation, sanitize, fallback name)
 - [x] A3 SingleStreamDownloader (streamed GET, .part, SHA-256, publish)
 - [x] A4 DownloadViewModel state controller + generation guard
 - [x] A5 Compose Screen 1 (URL field, paste&download, progress, actions)
-- [x] A6 MockWebServer tests (valid/empty/chunked/404/500/truncated/redirect/cancel/refused/headers)
+- [x] A6 MockWebServer tests (valid/empty/chunked/404/500/truncated/redirect/
+      cancel/refused/headers) + UrlValidator tests — 18/18 green
 - [x] A7 CI: test + lint + assemble + report + APK artifact
-- [ ] A8 First green CI run → fix defects (surgical)
-- [ ] A9 Checkpoint A review (§17 checklist) + PROGRESS update
+- [x] A8 First green CI run — 11 defects found & fixed surgically
+- [x] A9 Checkpoint A review + PROGRESS update
 
-## Checkpoint B — correct HTTP engine
-- [ ] B1 Content-Disposition filename + conflict resolution
-- [ ] B2 Range capability probe (validate real 206/Content-Range)
-- [ ] B3 ETag/Last-Modified validators captured
-- [ ] B4 HTML/error page detection (not a file download)
-- [ ] B5 Redirect policy: max limits, strip Authorization cross-origin
-- [ ] B6 Timing instrumentation (monotonic: TTFB, resolve, transfer)
+## Checkpoint B — correct HTTP engine (NEXT)
+- [ ] B1 Content-Disposition filename + conflict resolution (§06)
+- [ ] B2 Range capability probe: validate real 206/Content-Range (§06/§08)
+- [ ] B3 ETag/Last-Modified validators captured (§06)
+- [ ] B4 HTML/error page detection — never treat webpage as file (§06)
+- [ ] B5 Redirect policy: safe limits, strip Authorization cross-origin (§06)
+- [ ] B6 Timing instrumentation: monotonic TTFB/resolve/transfer (§13)
+- [ ] B7 Expired-URL / authorized-header handling (§06)
+- [ ] B8 Checkpoint B tests + green CI + docs update
 
 ## Checkpoint C — parallel engine
 - [ ] C1 HttpTransport interface extraction (OkHttp behind it)
@@ -29,7 +32,7 @@ features on unresolved defects.
 - [ ] C3 Worker pool + positional writes per range
 - [ ] C4 Single-stream fallback when Range ignored (never append 200 to partial)
 - [ ] C5 Slow-worker detection + safe redistribution
-- [ ] C6 Property tests: no overlap, no gaps, 64-bit offsets
+- [ ] C6 Property tests: no overlap, no gaps, 64-bit offsets, stale workers
 - [ ] C7 Fixed-worker benchmarks (2/4/8/16) → docs/BENCHMARKS.md
 
 ## Checkpoint D — persistent engine (Room, recovery, background)
