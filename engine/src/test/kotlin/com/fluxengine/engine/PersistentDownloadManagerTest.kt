@@ -4,6 +4,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -276,6 +277,9 @@ class PersistentDownloadManagerTest {
         )
         awaitSegments(id, min = 1)
         scope1.cancel() // simulated process death — no cleanup runs
+        // Wait until every writer from "process 1" has fully unwound before
+        // starting "process 2" (otherwise two writers could share the .part).
+        scope1.coroutineContext.job.join()
         val dead = store.get(id)!!
         assertEquals(
             "in-flight state must survive for recovery (§11)",
@@ -384,7 +388,11 @@ class PersistentDownloadManagerTest {
         assertTrue(store.get(id)!!.etag != null)
 
         m.restart(id)
-        val fresh = awaitRecord(id) { it.state == FluxState.COMPLETED }
+        // Must observe the NEW completed run — the record is COMPLETED from
+        // run 1 until restart actually starts, so predicate on generation.
+        val fresh = awaitRecord(id) {
+            it.state == FluxState.COMPLETED && it.generation > 1
+        }
         assertTrue("generation moved", fresh.generation > 1)
         assertEquals(0, fresh.retryCount)
         assertArrayEquals(data, file.readBytes())

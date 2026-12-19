@@ -15,6 +15,30 @@ def tail(path: str, lines: int = 40) -> str:
     return "".join(content[-lines:])
 
 
+def test_failure_details(log_path: str) -> str:
+    """Extract Gradle 'X > y FAILED' blocks with their assertion messages."""
+    if not os.path.exists(log_path):
+        return ""
+    lines = open(log_path, errors="replace").read().splitlines()
+    out = []
+    i = 0
+    while i < len(lines):
+        line = lines[i]
+        if " FAILED" in line and ("Test" in line or "#" in line):
+            out.append(line.strip())
+            j = i + 1
+            while j < len(lines) and j - i <= 14 and (
+                lines[j].startswith("    ") or lines[j].startswith("\t")
+            ):
+                out.append(lines[j].rstrip())
+                j += 1
+            out.append("---")
+            i = j
+        else:
+            i += 1
+    return "\n".join(out[:120])
+
+
 def gradle_error(path: str) -> str:
     """Extract the root message: 'What went wrong' block or first 'e:' line.
     Raw stack-trace tails hide the actual cause (learned from CI run #2)."""
@@ -108,6 +132,13 @@ def main() -> None:
         print("```")
         print(gradle_error("test.log"))
         print("```")
+        details = test_failure_details("test.log")
+        if details:
+            print()
+            print("## Test failure details")
+            print("```")
+            print(details)
+            print("```")
 
     # Dependency metadata probe (spec §03) — informs version fixes.
     if os.path.exists("dep-probe.txt"):
