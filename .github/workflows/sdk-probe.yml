@@ -1,8 +1,6 @@
 name: SDK Probe
 
 on:
-  push:
-    branches: ["arena/f292c452-maverick-2"]
   workflow_dispatch:
 
 permissions:
