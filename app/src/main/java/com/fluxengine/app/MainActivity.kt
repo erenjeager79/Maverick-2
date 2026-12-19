@@ -39,12 +39,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.style.TextOverflow
@@ -112,8 +109,6 @@ fun DownloadsScreen(
 ) {
     val state by viewModel.ui.collectAsState()
     var urlInput by remember { mutableStateOf("") }
-    val clipboard = LocalClipboard.current
-    val scope = rememberCoroutineScope()
     val context = LocalContext.current
 
     // Consume a shared URL exactly once (§15 receive shared URLs).
@@ -164,12 +159,19 @@ fun DownloadsScreen(
                 Button(
                     onClick = {
                         // Explicit user action only — never passive monitoring (§15).
-                        scope.launch {
-                            val text = clipboard.getText()?.toString()?.trim()
-                            if (!text.isNullOrBlank()) {
-                                urlInput = text
-                                viewModel.start(text)
-                            }
+                        // Platform ClipboardManager: stable API, no deprecation (the
+                        // Compose LocalClipboard getText path does not exist).
+                        @Suppress("DEPRECATION")
+                        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE)
+                            as ClipboardManager
+                        val text = cm.primaryClip
+                            ?.getItemAt(0)
+                            ?.coerceToText(context)
+                            ?.toString()
+                            ?.trim()
+                        if (!text.isNullOrEmpty()) {
+                            urlInput = text
+                            viewModel.start(text)
                         }
                     },
                     modifier = Modifier.weight(1f),
