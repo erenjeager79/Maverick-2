@@ -23,5 +23,14 @@
 11. Clipboard read: `getText()` doesn't exist on new Clipboard API — used
    platform ClipboardManager (verified stable API).
 
-## Unreleased
+## Unreleased — CHECKPOINT B (2026-12-19)
+### Added
+- FLUX RESOLVE: manual redirects (limit 10, scheme allowlist, cross-origin
+  credential stripping), metadata capture from the transfer GET, Content-Disposition
+  (quoted/bare/RFC 5987 with correct percent-decoding), HTML rejection
+  (Content-Type + first-bytes sniff), TransferTimings (§13), destination
+  conflict suffixes, authorized-download headers.
+- 22 new tests → 40/40 green.
+### Fixed
+- #12 trailing lambda rebound to onHeaders after signature change.
 - (nothing pending)

@@ -10,4 +10,4 @@
 | K6 | Signing keystore not provided; debug APK only | No release/update APK | OPEN — needs user |
 | K7 | `getSystemService(CLIPBOARD_SERVICE)` deprecated-ish pattern (works, suppressed) | minor | ACCEPTED for A; revisit in F |
 | K8 | Single download at a time (controller supports one active job) | Multi-file queue comes with D | BY DESIGN until D |
-| K9 | No Content-Disposition/HTML detection yet — downloading an HTML error page would "succeed" | Wrong files possible on bad URLs | OPEN → B4 (checkpoint B) |
+| K9 | ~~No HTML detection~~ Content-Type + body-sniff rejection implemented | — | CLOSED 2026-12-19 (B) |

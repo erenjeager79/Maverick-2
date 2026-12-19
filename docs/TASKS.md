@@ -16,7 +16,7 @@ features on unresolved defects.
 - [x] A8 First green CI run — 11 defects found & fixed surgically
 - [x] A9 Checkpoint A review + PROGRESS update
 
-## Checkpoint B — correct HTTP engine (IN PROGRESS — awaiting CI)
+## Checkpoint B — correct HTTP engine ✅ DONE 2026-12-19
 - [x] B1 Content-Disposition filename + conflict resolution (§06)
 - [x] B2 Range capability probe: validate real 206/Content-Range (§06/§08)
 - [x] B3 ETag/Last-Modified validators captured (§06)
@@ -24,7 +24,7 @@ features on unresolved defects.
 - [x] B5 Redirect policy: safe limits, strip Authorization cross-origin (§06)
 - [x] B6 Timing instrumentation: monotonic TTFB/resolve/transfer (§13)
 - [x] B7 Expired-URL / authorized-header handling (§06)
-- [ ] B8 Checkpoint B tests + green CI + docs update
+- [x] B8 Checkpoint B tests (40/40) + green CI + docs update
 
 ## Checkpoint C — parallel engine
 - [ ] C1 HttpTransport interface extraction (OkHttp behind it)

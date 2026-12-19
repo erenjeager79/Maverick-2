@@ -1,5 +1,26 @@
 # PROGRESS — checkpoint log (spec §23/§26)
 
+## 2026-12-19 — CHECKPOINT B COMPLETE ✅
+- CHECKPOINT: B — Correct HTTP engine (FLUX RESOLVE, §06)
+- MICRO-TASK: B1–B8 (all)
+- OBJECTIVE: Content-Disposition, range-hint capture, validators, HTML
+  detection, redirect policy, timing instrumentation, conflict resolution
+- IMPLEMENTED: manual redirect loop (limit 10, http(s)-only, cross-origin
+  Authorization/Cookie/Proxy-Authorization stripping), metadata from same GET
+  (no extra probe), RFC 5987 filename*, DestinationResolver conflicts,
+  HTML rejection (Content-Type + body sniff), TransferTimings (monotonic),
+  DownloadSpec.headers for authorized downloads, ViewModel wiring
+- RISKS: none new; K5/K6/K8/K9 remain (K9 now CLOSED — HTML detection done)
+- TESTS EXECUTED: 40/40 pass (run 50537598970), lint pass, APK 13,760,871 B
+- DEFECTS FOUND: #12 trailing-lambda rebinding (self-caught pre-push review
+  found 3 more: Content-Length assertion, URLDecoder '+' corruption,
+  response-closed-before-Location-read)
+- CORRECTIONS: see CHANGELOG
+- BUILD STATUS: BUILD SUCCESSFUL
+- APK STATUS: debug APK, SHA-256 0e79a8c0a2ad0b3524652ff04928a3bbe486406f2c04e44eadb0c7aca27537af
+- NEXT TASK: Checkpoint C — parallel engine (HttpTransport, range planner,
+  worker pool, fallback, property tests, fixed-worker benchmarks)
+
 ## 2026-12-19 — CHECKPOINT A COMPLETE ✅
 - CHECKPOINT: A — First working APK (§21)
 - MICRO-TASK: A0–A9 (all)
