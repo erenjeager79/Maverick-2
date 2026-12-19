@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Spec §15 palette -->
+    <color name="flux_background">#090B10</color>
+    <color name="flux_card">#151922</color>
+    <color name="flux_primary">#4388FF</color>
+    <color name="flux_speed">#42D6A4</color>
+    <color name="flux_text">#F1F5F9</color>
+</resources>

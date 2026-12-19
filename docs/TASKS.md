@@ -1,0 +1,40 @@
+# TASKS — micro-task board (spec §18)
+
+Rule: one objective per task; INSPECT→…→CHECKPOINT cycle; never stack new
+features on unresolved defects.
+
+## Checkpoint A — first working APK (§21)
+- [x] A0 Gradle wrapper + version catalog (versions verified via stable-probe)
+- [x] A1 :engine/:app module skeletons, manifest, theme/palette
+- [x] A2 UrlValidator (validation, sanitize, fallback name)
+- [x] A3 SingleStreamDownloader (streamed GET, .part, SHA-256, publish)
+- [x] A4 DownloadViewModel state controller + generation guard
+- [x] A5 Compose Screen 1 (URL field, paste&download, progress, actions)
+- [x] A6 MockWebServer tests (valid/empty/chunked/404/500/truncated/redirect/cancel/refused/headers)
+- [x] A7 CI: test + lint + assemble + report + APK artifact
+- [ ] A8 First green CI run → fix defects (surgical)
+- [ ] A9 Checkpoint A review (§17 checklist) + PROGRESS update
+
+## Checkpoint B — correct HTTP engine
+- [ ] B1 Content-Disposition filename + conflict resolution
+- [ ] B2 Range capability probe (validate real 206/Content-Range)
+- [ ] B3 ETag/Last-Modified validators captured
+- [ ] B4 HTML/error page detection (not a file download)
+- [ ] B5 Redirect policy: max limits, strip Authorization cross-origin
+- [ ] B6 Timing instrumentation (monotonic: TTFB, resolve, transfer)
+
+## Checkpoint C — parallel engine
+- [ ] C1 HttpTransport interface extraction (OkHttp behind it)
+- [ ] C2 Range planner [start,end) → HTTP inclusive; exclusive ownership
+- [ ] C3 Worker pool + positional writes per range
+- [ ] C4 Single-stream fallback when Range ignored (never append 200 to partial)
+- [ ] C5 Slow-worker detection + safe redistribution
+- [ ] C6 Property tests: no overlap, no gaps, 64-bit offsets
+- [ ] C7 Fixed-worker benchmarks (2/4/8/16) → docs/BENCHMARKS.md
+
+## Checkpoint D — persistent engine (Room, recovery, background)
+## Checkpoint E — adaptive engine
+## Checkpoint F — optimized engine
+## Checkpoint G — dual transport (Cronet)
+## Checkpoint H — intelligent engine (FLUX LEARN)
+## Checkpoint I — competitive delivery + audit

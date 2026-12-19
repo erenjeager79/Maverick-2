@@ -1,0 +1,105 @@
+name: Build
+
+# Spec §22: compilation, unit tests, Android lint, debug APK, artifact upload.
+# Results published to docs/CI_REPORT.md because this sandbox cannot download
+# Actions logs (see AGENTS.md).
+
+on:
+  push:
+    branches: ["arena/f292c452-maverick-2"]
+  pull_request:
+    branches: ["arena/f292c452-maverick-2"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Unit tests (engine)
+        id: unit
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :engine:test --stacktrace 2>&1 | tee test.log
+
+      - name: Android lint
+        id: lint
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :app:lintDebug --stacktrace 2>&1 | tee lint.log
+
+      - name: Assemble debug APK
+        id: assemble
+        if: always()
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug --stacktrace 2>&1 | tee build.log
+
+      - name: Collect results
+        if: always()
+        id: collect
+        shell: bash
+        run: |
+          set +e
+          # Step outcomes are authoritative (grep on logs can false-positive).
+          STATUS="SUCCESS"
+          [ "${{ steps.unit.outcome }}" = "failure" ] && STATUS="TEST_FAILURE"
+          [ "${{ steps.lint.outcome }}" = "failure" ] && STATUS="LINT_FAILURE"
+          [ "${{ steps.assemble.outcome }}" = "failure" ] && STATUS="BUILD_FAILURE"
+
+          python3 collect_report.py "$STATUS" "$GITHUB_SHA" > /tmp/ci_report.md 2>/tmp/collect_err.txt
+          if [ $? -ne 0 ]; then
+            echo "# CI Report — ${GITHUB_SHA::8}" > /tmp/ci_report.md
+            echo "" >> /tmp/ci_report.md
+            echo "**Status:** \`$STATUS\` (report generator failed, raw tails below)" >> /tmp/ci_report.md
+            echo '```' >> /tmp/ci_report.md
+            tail -50 test.log lint.log build.log 2>/dev/null >> /tmp/ci_report.md
+            echo '```' >> /tmp/ci_report.md
+          fi
+
+          export GH_TOKEN=${{ secrets.GITHUB_TOKEN }}
+          mkdir -p docs
+          cp /tmp/ci_report.md docs/CI_REPORT.md
+          SHA=$(gh api "repos/${GITHUB_REPOSITORY}/contents/docs/CI_REPORT.md?ref=${GITHUB_REF_NAME}" --jq '.sha' 2>/dev/null)
+          if [ -n "$SHA" ]; then
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/contents/docs/CI_REPORT.md" \
+              -f message="ci: ${STATUS} @ ${GITHUB_SHA::8} [skip ci]" \
+              -f branch="${GITHUB_REF_NAME}" \
+              -f sha="$SHA" \
+              -f content="$(base64 -w0 docs/CI_REPORT.md)" >/dev/null
+          else
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/contents/docs/CI_REPORT.md" \
+              -f message="ci: ${STATUS} @ ${GITHUB_SHA::8} [skip ci]" \
+              -f branch="${GITHUB_REF_NAME}" \
+              -f content="$(base64 -w0 docs/CI_REPORT.md)" >/dev/null
+          fi
+          echo "status=$STATUS" >> "$GITHUB_OUTPUT"
+
+      - name: Upload APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flux-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: warn
+
+      - name: Fail if any step failed
+        if: always() && (steps.unit.outcome == 'failure' || steps.lint.outcome == 'failure' || steps.assemble.outcome == 'failure')
+        run: exit 1

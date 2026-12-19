@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- App-private downloads (checkpoint A). MediaStore/SAF added in checkpoint D. -->
+    <files-path name="internal_downloads" path="downloads/" />
+    <cache-path name="cache_downloads" path="downloads/" />
+</paths>

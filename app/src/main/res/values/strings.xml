@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FLUX</string>
+    <string name="url_hint">Paste download URL</string>
+    <string name="paste_download">Paste &amp; Download</string>
+    <string name="download">Download</string>
+    <string name="cancel">Cancel</string>
+    <string name="pause">Pause</string>
+    <string name="resume">Resume</string>
+    <string name="retry">Retry</string>
+    <string name="open">Open</string>
+    <string name="share">Share</string>
+    <string name="remove">Remove</string>
+    <string name="empty_downloads">No downloads yet</string>
+    <string name="invalid_url">Enter a valid http(s) URL</string>
+</resources>

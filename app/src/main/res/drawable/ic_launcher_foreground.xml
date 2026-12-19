@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Simple down-arrow glyph, primary color on dark background. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="#4388FF"
+        android:pathData="M54,30 L54,62 M54,62 L42,50 M54,62 L66,50"
+        android:strokeColor="#4388FF"
+        android:strokeWidth="6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:fillColor="#42D6A4"
+        android:pathData="M36,72 L72,72"
+        android:strokeColor="#42D6A4"
+        android:strokeWidth="6"
+        android:strokeLineCap="round" />
+</vector>
