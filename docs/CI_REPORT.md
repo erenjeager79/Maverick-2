@@ -1,4 +1,4 @@
-# CI Report — a3e04732
+# CI Report — af48aeaf
 
 **Status:** `SUCCESS`
 
@@ -9,7 +9,7 @@ tests=60 failures=0 errors=0 skipped=0
 
 ## APK
 - `app/build/outputs/apk/debug/app-debug.apk` (13777255 bytes)
-- SHA-256: `066505c1f83425292d7347fa48a9cdaadd0524bea62d4ea090712cc1be1d7c78`
+- SHA-256: `e9e187489c7ccfff3a02f204355b5b431c0f6111dc1f01b071010631e53d383a`
 
 ## lint.log — root error
 ```
@@ -33,9 +33,9 @@ Wrote HTML report to file:///home/runner/work/Maverick-2/Maverick-2/app/build/re
 Wrote SARIF report to file:///home/runner/work/Maverick-2/Maverick-2/app/build/reports/lint-results-debug.sarif
 
 > Task :app:lintDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/lint-1797715905968.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/lint-1797716619481.json
 
-BUILD SUCCESSFUL in 47s
+BUILD SUCCESSFUL in 41s
 29 actionable tasks: 27 executed, 2 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
 
@@ -43,11 +43,11 @@ Consider enabling configuration cache to speed up this build: https://docs.gradl
 
 ## build.log — root error
 ```
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
 > Task :app:processDebugManifest UP-TO-DATE
 > Task :app:processDebugManifestForPackage UP-TO-DATE
-> Task :app:checkDebugDuplicateClasses
 > Task :app:processDebugResources UP-TO-DATE
-> Task :app:mergeExtDexDebug
 > Task :app:mergeLibDexDebug
 > Task :app:dexBuilderDebug
 > Task :app:mergeDebugJniLibFolders
@@ -63,9 +63,9 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797715954005.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797716661208.json
 
-BUILD SUCCESSFUL in 1m 4s
+BUILD SUCCESSFUL in 43s
 38 actionable tasks: 19 executed, 19 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
 
@@ -75,7 +75,7 @@ Consider enabling configuration cache to speed up this build: https://docs.gradl
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1525 workers=1
-parallelMs=370 workers=4 probeWindow=1048576
-speedup=4.12x
+serialMs=1534 workers=1
+parallelMs=348 workers=4 probeWindow=1048576
+speedup=4.41x
 ```
