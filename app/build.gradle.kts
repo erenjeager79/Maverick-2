@@ -7,7 +7,13 @@ plugins {
 
 android {
     namespace = "com.fluxengine.app"
-    compileSdk = 36
+    // Compose BOM 2026.12.00 requires >= 37.1 (CI AAR metadata check).
+    // DSL verified: developer.android.com/build (CompileSdkSpec.release + minorApiLevel).
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 1
+        }
+    }
 
     defaultConfig {
         applicationId = "com.fluxengine.app"

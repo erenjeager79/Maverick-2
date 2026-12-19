@@ -97,8 +97,8 @@ class SingleStreamDownloader(
                         message = "HTTP ${response.code} ${response.message}",
                     )
                 }
+                // OkHttp 5: Response.body is non-null (verified by CI warning).
                 val body = response.body
-                    ?: return@use DownloadResult.Failed(null, "Empty response body")
 
                 // -1 when unknown (chunked / missing Content-Length) — never assume 0 (§10).
                 val totalBytes = body.contentLength()

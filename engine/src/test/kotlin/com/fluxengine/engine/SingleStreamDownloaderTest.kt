@@ -1,5 +1,8 @@
 package com.fluxengine.engine
 
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import okhttp3.mockwebserver.MockResponse
 import okhttp3.mockwebserver.MockWebServer
@@ -230,13 +233,13 @@ class SingleStreamDownloaderTest {
         )
         val dest = java.io.File(tmp.root, "cancel.bin")
 
-        val job = kotlinx.coroutines.launch {
+        val job = launch {
             downloader.download(
                 DownloadSpec(url = server.url("/slow.bin").toString(), destination = dest)
             )
         }
         // Let the transfer start, then cancel mid-stream.
-        kotlinx.coroutines.delay(200)
+        delay(200)
         job.cancelAndJoin()
 
         assertFalse("cancelled download must not publish", dest.exists())
