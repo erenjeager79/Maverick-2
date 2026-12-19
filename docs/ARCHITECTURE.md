@@ -116,3 +116,82 @@ class TransportResponse : Closeable  // code/message/headers/body/finalUrl/redir
   bounds/total + 200-detection only.
 - Benchmark baseline uses `workers=1` (delegates to single stream) so the
   comparison has no probe overhead asymmetry.
+
+---
+
+# Checkpoint D: persistent engine (Room + queue + recovery + background)
+
+### D1 — persistence core (engine, JVM-tested)
+
+- `DownloadStore` interface + `DownloadRecord` (identity, generation,
+  validators, exact ranges, retry info, state) + `SegmentRecord`
+  (`[start,endExclusive)` + committed) — the §11 recovery contract.
+  Reference impl `InMemoryDownloadStore`; Android impl `RoomDownloadStore`.
+- `RetryPolicy`: bounded (5), exponential + full jitter, Retry-After
+  override (clamp 1 h), `nextRetryAtMs` — §11 no storms.
+- `RecoveryPlanner`: DOWNLOADING/PAUSING/VERIFYING/PUBLISHING/QUEUED/
+  RETRY_WAIT/WAITING_* → RESUME (or MARK_INTERRUPTED when auto-resume
+  off); COMPLETED/FAILED/CANCELLED/**PAUSED** (explicit intent) → LEAVE.
+- `SegmentPlanner.remaining(done, start, end)`: complement of durable
+  ranges (union, clip, gaps) — resume fetches ONLY the gaps.
+
+### D2 — durable resume (SegmentedDownloader)
+
+- `ResumeState(total, etag, lastModified, doneSegments)`; `canResume()`
+  requires validators — identity must be establishable (§11).
+- Resume flow: gaps empty → verify+publish **with zero network**;
+  otherwise `bytes=0-0` + `If-Range` identity probe → mismatch/200/416
+  discards `.part` and restarts fresh single (never mix versions);
+  workers fetch gaps only; `onSegmentDone` fires **after
+  `FileChannel.force`** (persisted ranges are durable, never optimistic).
+- Coverage is checked against **on-disk `.part` length**, then sequential
+  SHA-256 re-read → fsync → rename (§01/§10).
+
+### D3 — FLUX CONTROLLER (PersistentDownloadManager)
+
+- enqueue / pause / resume / cancel / retry / restart / observeAll /
+  recoverAll / resumeAll / parkActiveForNetwork / resumeWaitingFor (§05).
+- One active job per id (`ConcurrentHashMap.compute` guard), generation
+  bump per run + `updateRecordIfCurrent` stale-write rejection, single
+  record read-modify-write mutex (no lost updates).
+- Cancellation taxonomy: PAUSE keeps `.part`+ranges; CANCEL stops writers
+  **first**, then deletes; scope death leaves in-flight state for
+  `recoverAll` (§11 process death); park → WAITING_FOR_NETWORK (§11).
+- Failures → `RetryPolicy` (RETRY_WAIT → bounded wakeup → re-run);
+  permanent codes (404/410/403…) go straight to FAILED.
+- Storage precheck hook → WAITING_FOR_STORAGE, re-checked every attempt.
+
+### D4 — Android app layer
+
+- Room: `downloads`/`segments` tables (FK cascade), DAOs with
+  `@Transaction` replace, `FluxDatabase`, `RoomDownloadStore`
+  (org.json header codec; entity↔model mapping).
+- `FluxApp`: notification channel, manager wiring (workers=4, StatFs
+  64 MB floor, foreground-service hook), startup recovery honoring the
+  DataStore auto-resume flag, `ConnectivityManager` callback
+  (onLost → park, onAvailable → resumeWaitingFor).
+- `TransferService` (foreground `dataSync`, START_NOT_STICKY, always
+  startForeground-first): live progress notification + PAUSE/RESUME/
+  CANCEL ALL actions → `TransferActionReceiver`.
+- `BootReceiver` → `RecoveryWorker` (WorkManager unique KEEP) — device
+  restart recovery (§11) without assuming sticky services (§14).
+- `SettingsRepository` (DataStore): auto-resume + workers mode
+  AUTO/1/2/4/8/16 (§09, consumed in E).
+- `DownloadViewModel` now observes the persisted record stream (store =
+  single source of truth); Pause/Resume on the card; honest transient
+  speed (delta-based, never persisted).
+- Manifest: FOREGROUND_SERVICE(_DATA_SYNC), POST_NOTIFICATIONS (runtime
+  request on 33+), RECEIVE_BOOT_COMPLETED, ACCESS_NETWORK_STATE,
+  service typed `dataSync`, receivers.
+
+### Decisions (D)
+
+- KSP 2.3.16 (KSP2 — Kotlin-version-independent, verified google/ksp
+  releases), Room 2.8.5, WorkManager 2.10.1, DataStore 1.3.0 (probe
+  output published in CI_REPORT §03).
+- No Hilt — manual wiring in `FluxApp` (spec does not mandate DI
+  framework; fewer moving parts).
+- Resume without validators → full fresh restart (§11 restart safely
+  when identity cannot be established).
+- Expired-URL replacement is MANUAL in D (user pastes a fresh URL;
+  automated refresh tracked as a known issue).

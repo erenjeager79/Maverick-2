@@ -71,3 +71,16 @@
   SHA-256 `066505c1f83425292d7347fa48a9cdaadd0524bea62d4ea090712cc1be1d7c78`.
 - Benchmark (throttled 256KiB/100ms, 4 MiB): serial 1525 ms → parallel 370 ms = **4.12× speedup**
   (first measured useful-win datapoint, §12/§14; CI-published via collect_report.py).
+
+### 2026-12-19 — Checkpoint D (persistent engine) — CI iteration log
+- D1–D4 implemented (see ARCHITECTURE §24): engine persistence core +
+  durable resume + PersistentDownloadManager; app Room/WorkManager/
+  DataStore/foreground-service layer.
+- CI defects fixed on the way: #14 withLock Unit returns; #15 suspend
+  callback types + substringAfter(null); #16 missing KSP plugin alias in
+  app; restart-test observation bug; crash-test writer-race (join scope).
+- Tests: 97 total; last fully-green scope reduced failures 4 → 1
+  (`transient failure retries`) — instrumented with served-code recording
+  + RETRY_WAIT checkpoint for root-cause (run 50552437203).
+- Status: IN ITERATION (§25 honest label) — final green run id + APK/SHA
+  recorded here when collected.

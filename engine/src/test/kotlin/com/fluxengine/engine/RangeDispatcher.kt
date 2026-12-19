@@ -69,7 +69,7 @@ class RangeDispatcher(
         if (range != null) rangesSeen.add(range)
 
         if (!honorRanges || range == null) {
-            return fullResponse().also { codesSeen.add(it.code) }
+            return fullResponse().also { codesSeen.add(200) }
         }
         if (force416OnRange) {
             codesSeen.add(416)
@@ -81,7 +81,7 @@ class RangeDispatcher(
         // If-Range version check: mismatch → full 200 (resource changed).
         val ifRange = request.getHeader("If-Range")
         if (ifRange != null && etag != null && ifRange != etag) {
-            return fullResponse().also { codesSeen.add(it.code) }
+            return fullResponse().also { codesSeen.add(200) }
         }
 
         val m = Regex("""bytes=(\d+)-(\d+)""").find(range)
@@ -114,7 +114,7 @@ class RangeDispatcher(
             .setBody(body)
         etag?.let { resp.setHeader("ETag", it) }
         applyThrottle(resp)
-        codesSeen.add(resp.code)
+        codesSeen.add(206)
         return resp
     }
 

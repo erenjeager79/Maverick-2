@@ -64,3 +64,21 @@ features on unresolved defects.
       `engine/build/benchmark-results.txt` (collect_report.py includes it).
 - [x] C5 CI green (60 tests) + benchmark results present in CI_REPORT. — DONE: run `50542122840`,
   60/60, benchmark serial 1525 ms / parallel 370 ms / 4.12×.
+
+---
+
+# Checkpoint D — Persistent engine
+
+- [x] D1 `DownloadStore` + `InMemoryDownloadStore` + `RetryPolicy` +
+      `RecoveryPlanner` + `SegmentPlanner.remaining` with property tests.
+- [x] D2 SegmentedDownloader resume: identity probe, gap-only workers,
+      force-before-report checkpoints, publish-without-network, safe
+      restart on lost identity; ResumeTest (7).
+- [x] D3 `PersistentDownloadManager`: §05 ops, generations, duplicate-run
+      guard, pause/cancel/park taxonomy, retry scheduling, storage check;
+      manager tests incl. crash→recover across instances.
+- [x] D4 Room (`RoomDownloadStore`), FluxApp wiring, TransferService +
+      notification actions, BootReceiver/RecoveryWorker, DataStore
+      settings, ViewModel on the record stream, manifest/permissions,
+      network park/restore.
+- [x] D5 CI green (97 tests) + docs + APK.

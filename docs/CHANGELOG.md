@@ -52,3 +52,19 @@
 #### Changed
 - `SingleStreamDownloader` now runs on `HttpTransport` (redirect loop moved to
   `OkHttpTransport`); preopened-response mode added for probe reuse (§06).
+
+### [Unreleased] — Checkpoint D (persistent engine)
+
+#### Added
+- Engine: DownloadStore/InMemoryDownloadStore, RetryPolicy,
+  RecoveryPlanner, SegmentPlanner.remaining, ResumeState + gap-only
+  resume with If-Range identity probe, PersistentDownloadManager (§05
+  ops, generations, retry scheduling, park/restore).
+- App: Room (downloads/segments, RoomDownloadStore), FluxApp wiring,
+  TransferService foreground notifications with PAUSE/RESUME/CANCEL ALL,
+  BootReceiver + RecoveryWorker, SettingsRepository (DataStore),
+  network park/restore callback, ViewModel on persisted stream,
+  Pause/Resume UI, POST_NOTIFICATIONS runtime request.
+- Build: KSP 2.3.16, Room 2.8.5, WorkManager 2.10.1, DataStore 1.3.0;
+  CI dependency-metadata probe step; full test-failure traces in
+  CI_REPORT.
