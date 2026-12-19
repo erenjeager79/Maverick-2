@@ -90,7 +90,7 @@ class RangeDispatcher(
             .setHeader("Content-Range", "bytes $start-$promisedEnd/${data.size}")
             .setHeader("Accept-Ranges", "bytes")
             .setBody(body)
-        if (etag != null) resp.setHeader("ETag", etag)
+        etag?.let { resp.setHeader("ETag", it) }
         applyThrottle(resp)
         return resp
     }
@@ -99,7 +99,7 @@ class RangeDispatcher(
         val resp = MockResponse()
             .setBody(Buffer().write(data))
             .setHeader("Accept-Ranges", "bytes")
-        if (etag != null) resp.setHeader("ETag", etag)
+        etag?.let { resp.setHeader("ETag", it) }
         applyThrottle(resp)
         return resp
     }

@@ -76,8 +76,8 @@ class SegmentedDownloaderTest {
         assertEquals(data.size.toLong(), headers?.contentLength)
         // Multiple ranged requests beyond the probe = real parallelism.
         assertTrue(
-            "expected parallel range requests, saw ${server.requestCount()}",
-            server.requestCount() > 4,
+            "expected parallel range requests, saw ${server.requestCount}",
+            server.requestCount > 4,
         )
         // Progress is monotonic and never exceeds total (§01 no double count).
         var prev = 0L
@@ -105,7 +105,7 @@ class SegmentedDownloaderTest {
         assertArrayEquals(data, file.readBytes())
         assertEquals(
             "must reuse the first response — zero wasted requests",
-            1, server.requestCount(),
+            1, server.requestCount,
         )
     }
 
@@ -154,7 +154,7 @@ class SegmentedDownloaderTest {
         assertTrue("got $result", result is DownloadResult.Success)
         assertArrayEquals(data, file.readBytes())
         // Original + requeued request(s)
-        assertTrue(server.requestCount() >= 3)
+        assertTrue(server.requestCount >= 3)
     }
 
     // ---- §08/§20: 416 on probe → safe fallback ----
@@ -172,7 +172,7 @@ class SegmentedDownloaderTest {
         assertTrue("got $result", result is DownloadResult.Success)
         assertArrayEquals(data, file.readBytes())
         // probe(range) → 416, fallback plain GET → 200
-        assertEquals(2, server.requestCount())
+        assertEquals(2, server.requestCount)
     }
 
     // ---- §01: integrity on the parallel path ----
@@ -252,6 +252,6 @@ class SegmentedDownloaderTest {
         assertTrue("got $result", result is DownloadResult.Success)
         assertArrayEquals(data, file.readBytes())
         // Exactly one plain GET — no ranged probe in single mode.
-        assertEquals(1, server.requestCount())
+        assertEquals(1, server.requestCount)
     }
 }
