@@ -1,4 +1,4 @@
-# CI Report — b50410b1
+# CI Report — 87832f5d
 
 **Status:** `BUILD_FAILURE`
 
@@ -12,18 +12,18 @@
 
 ## lint.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/build.gradle.kts:34:13: 'val' cannot be reassigned.
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SingleStreamDownloader.kt:211:40 Unresolved reference 'isActive' on receiver of type 'CoroutineContext'.
 
 ```
 
 ## build.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/build.gradle.kts:34:13: 'val' cannot be reassigned.
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SingleStreamDownloader.kt:211:40 Unresolved reference 'isActive' on receiver of type 'CoroutineContext'.
 
 ```
 
 ## test.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/build.gradle.kts:34:13: 'val' cannot be reassigned.
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SingleStreamDownloader.kt:211:40 Unresolved reference 'isActive' on receiver of type 'CoroutineContext'.
 
 ```
