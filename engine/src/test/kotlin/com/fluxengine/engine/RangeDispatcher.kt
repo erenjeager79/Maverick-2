@@ -28,6 +28,9 @@ class RangeDispatcher(
     /** Throttle every response body: [throttleBytes] per [throttlePeriodMs]. */
     private val throttleBytes: Long = 0,
     private val throttlePeriodMs: Long = 0,
+    /** Answer the first N requests with [failCode] (transient fault, §20). */
+    private val failUntilRequest: Int = -1,
+    private val failCode: Int = 503,
 ) : Dispatcher() {
 
     @Volatile var data: ByteArray = initialData
@@ -48,6 +51,13 @@ class RangeDispatcher(
         if (n >= switchAfterRequest && nextData != null) {
             data = nextData
             etag = nextEtag
+        }
+
+        // Transient fault window: fail requests 1..N before serving normally.
+        if (n <= failUntilRequest) {
+            val fail = MockResponse().setResponseCode(failCode)
+            if (failCode == 429 || failCode == 503) fail.setHeader("Retry-After", "0")
+            return fail
         }
 
         val range = request.getHeader("Range")

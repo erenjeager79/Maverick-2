@@ -62,12 +62,14 @@ class InMemoryDownloadStore : DownloadStore {
             it.start == segment.start && it.endExclusive == segment.endExclusive
         }
         if (idx >= 0) list[idx] = segment else list.add(segment)
+        Unit
     }
 
     override suspend fun segmentsFor(downloadId: Long): List<SegmentRecord> =
         mutex.withLock { segments[downloadId]?.sortedBy { it.start } ?: emptyList() }
 
-    override suspend fun clearSegments(downloadId: Long) = mutex.withLock {
+    override suspend fun clearSegments(downloadId: Long): Unit = mutex.withLock {
         segments.remove(downloadId)
+        Unit
     }
 }
