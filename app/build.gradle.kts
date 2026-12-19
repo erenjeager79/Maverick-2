@@ -27,11 +27,16 @@ android {
                 "proguard-rules.pro",
             )
         }
-        benchmark {
-            initWith(buildTypes.release)
+        // Custom types require create(...) in Kotlin DSL — no generated accessor
+        // (defect #2, first CI run). Benchmark APK deliverable of §22/§25.
+        create("benchmark") {
             isMinifyEnabled = true
-            matchingFallbacks = listOf("release")
+            matchingFallbacks = mutableListOf("release")
             isDebuggable = false
+            proguardFiles(
+                getDefaultProguardFile("proguard-android-optimize.txt"),
+                "proguard-rules.pro",
+            )
         }
     }
 
