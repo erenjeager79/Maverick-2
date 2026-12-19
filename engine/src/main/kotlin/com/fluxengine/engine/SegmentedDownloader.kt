@@ -434,7 +434,7 @@ class SegmentedDownloader(
                                     off += w
                                 }
                                 committed += n
-                                bytesDone.addAndGet(n)
+                                bytesDone.addAndGet(n.toLong())
                             }
                             if (committed != seg.length) {
                                 // Truncated range body → requeue remainder.
