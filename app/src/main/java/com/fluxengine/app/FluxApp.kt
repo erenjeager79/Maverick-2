@@ -5,6 +5,8 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
 import android.os.StatFs
 import android.util.Log
 import androidx.core.content.ContextCompat
@@ -62,10 +64,23 @@ class FluxApp : Application() {
         appScope.launch {
             runCatching {
                 val autoResume = settings.autoResumeNow()
-                if (autoResume) manager.recoverAll()
-                else manager.recoverAll(autoResume = false)
+                manager.recoverAll(autoResume = autoResume)
             }.onFailure { Log.w(TAG, "startup recovery failed", it) }
         }
+
+        // Network transitions (§11): park on loss, restore on reconnect.
+        val connectivity = getSystemService(ConnectivityManager::class.java)
+        connectivity.registerDefaultNetworkCallback(
+            object : ConnectivityManager.NetworkCallback() {
+                override fun onAvailable(network: Network) {
+                    notifyNetworkAvailable()
+                }
+
+                override fun onLost(network: Network) {
+                    manager.parkActiveForNetwork()
+                }
+            }
+        )
     }
 
     private fun createNotificationChannel() {

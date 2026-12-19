@@ -54,6 +54,7 @@ class PersistentDownloadManager(
     private val retryJobs = ConcurrentHashMap<Long, Job>()
     private val pauseRequested = ConcurrentHashMap<Long, Boolean>()
     private val cancelRequested = ConcurrentHashMap<Long, Boolean>()
+    private val parkRequested = ConcurrentHashMap<Long, Boolean>()
 
     data class EnqueueRequest(
         val url: String,
@@ -215,6 +216,36 @@ class PersistentDownloadManager(
         }
     }
 
+    /**
+     * Network lost (§11 Wi-Fi/mobile transitions): stop active writers and
+     * park every unfinished task in WAITING_FOR_NETWORK — durable ranges
+     * are kept; [resumeWaitingFor] restores them when connectivity returns.
+     */
+    fun parkActiveForNetwork() {
+        jobs.forEach { (id, job) ->
+            parkRequested[id] = true
+            job.cancel()
+        }
+        retryJobs.keys.forEach { retryJobs.remove(it)?.cancel() }
+        scope.launch {
+            store.observeAll().first()
+                .filter {
+                    it.state in setOf(
+                        FluxState.QUEUED, FluxState.RETRY_WAIT,
+                        FluxState.DOWNLOADING, FluxState.PAUSING,
+                    )
+                }
+                .forEach { r ->
+                    updateRecord(r.id) { rec ->
+                        rec.copy(
+                            state = FluxState.WAITING_FOR_NETWORK,
+                            updatedAtMs = now(),
+                        )
+                    }
+                }
+        }
+    }
+
     /** Resume every resumable record (notification RESUME ALL, §14). */
     suspend fun resumeAll() {
         store.observeAll().first()
@@ -372,6 +403,14 @@ class PersistentDownloadManager(
                             r.copy(state = FluxState.CANCELLED, updatedAtMs = now())
                         }
                     }
+                    parkRequested.remove(id) == true ->
+                        // Network transition (§11): keep durable state, wait.
+                        updateRecord(id) { r ->
+                            r.copy(
+                                state = FluxState.WAITING_FOR_NETWORK,
+                                updatedAtMs = now(),
+                            )
+                        }
                     // Scope/process shutdown: leave the in-flight state —
                     // recoverAll() classifies it after restart (§11).
                     else -> Unit
