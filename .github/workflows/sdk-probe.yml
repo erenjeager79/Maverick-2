@@ -5,17 +5,16 @@ on:
     branches: ["arena/f292c452-maverick-2"]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   probe:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-        with:
-          ref: arena/f292c452-maverick-2
-          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Toolchain probe
-        id: probe
         run: |
           set -e
           OUT=/tmp/probe_result.md
@@ -50,17 +49,25 @@ jobs:
           } > "$OUT"
           cat "$OUT"
 
-      - name: Publish result to branch
+      - name: Publish result via Contents API
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -e
           mkdir -p docs
           cp /tmp/probe_result.md docs/PROBE_RESULT.md
-          git config user.name "github-actions[bot]"
-          git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add docs/PROBE_RESULT.md
-          if git diff --cached --quiet; then
-            echo "No change"
+          # Get current SHA if file exists (ignore failure)
+          SHA=$(gh api "repos/${GITHUB_REPOSITORY}/contents/docs/PROBE_RESULT.md?ref=${GITHUB_REF_NAME}" --jq '.sha' 2>/dev/null || echo "")
+          if [ -n "$SHA" ]; then
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/contents/docs/PROBE_RESULT.md" \
+              -f message="ci: update SDK probe result [skip ci]" \
+              -f branch="${GITHUB_REF_NAME}" \
+              -f sha="$SHA" \
+              -f content="$(base64 -w0 docs/PROBE_RESULT.md)" > /dev/null
           else
-            git commit -m "ci: publish SDK probe result [skip ci]"
-            git push origin HEAD:arena/f292c452-maverick-2
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/contents/docs/PROBE_RESULT.md" \
+              -f message="ci: add SDK probe result [skip ci]" \
+              -f branch="${GITHUB_REF_NAME}" \
+              -f content="$(base64 -w0 docs/PROBE_RESULT.md)" > /dev/null
           fi
+          echo "Published."
