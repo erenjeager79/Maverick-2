@@ -10,23 +10,57 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: arena/f292c452-maverick-2
+          token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Toolchain probe
+        id: probe
         run: |
           set -e
-          echo "== Java =="
-          java -version 2>&1 | head -2
-          echo "JAVA_HOME=$JAVA_HOME"
-          echo "== Android SDK =="
-          echo "ANDROID_HOME=$ANDROID_HOME"
-          echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
-          ls "$ANDROID_HOME/platforms" 2>/dev/null || echo "(no platforms)"
-          ls "$ANDROID_HOME/build-tools" 2>/dev/null || echo "(no build-tools)"
-          command -v sdkmanager && sdkmanager --list_installed 2>/dev/null | grep -E "platforms|build-tools|cmdline-tools" | head -20
-          echo "== Gradle =="
-          gradle --version 2>/dev/null | head -4 || echo "(no system gradle)"
-          echo "== Network reachability from runner =="
-          curl -sI https://dl.google.com/android/repository/repository2-1.xml -o /dev/null -w "dl.google.com -> %{http_code}\n"
-          curl -sI https://repo1.maven.org/maven2/ -o /dev/null -w "maven central -> %{http_code}\n"
-          curl -sI https://maven.google.com/ -o /dev/null -w "google maven -> %{http_code}\n"
-          curl -sI https://services.gradle.org/distributions/ -o /dev/null -w "gradle dist -> %{http_code}\n"
+          OUT=/tmp/probe_result.md
+          {
+            echo "# SDK Probe Result"
+            echo ""
+            echo '```'
+            echo "== Java =="
+            java -version 2>&1 | head -2
+            echo "JAVA_HOME=$JAVA_HOME"
+            echo "== Android SDK =="
+            echo "ANDROID_HOME=$ANDROID_HOME"
+            echo "ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT"
+            echo "-- platforms --"
+            ls "$ANDROID_HOME/platforms" 2>/dev/null || echo "(none)"
+            echo "-- build-tools --"
+            ls "$ANDROID_HOME/build-tools" 2>/dev/null || echo "(none)"
+            echo "-- cmdline-tools --"
+            ls "$ANDROID_HOME/cmdline-tools" 2>/dev/null || echo "(none)"
+            echo "-- ndk --"
+            ls "$ANDROID_HOME/ndk" 2>/dev/null || echo "(none)"
+            echo "== Gradle =="
+            gradle --version 2>/dev/null | head -4 || echo "(no system gradle)"
+            echo "== Network from runner =="
+            curl -sI https://dl.google.com/android/repository/repository2-1.xml -o /dev/null -w "dl.google.com -> %{http_code}\n"
+            curl -sI https://repo1.maven.org/maven2/ -o /dev/null -w "maven central -> %{http_code}\n"
+            curl -sI https://maven.google.com/ -o /dev/null -w "google maven -> %{http_code}\n"
+            curl -sI https://services.gradle.org/distributions/ -o /dev/null -w "gradle dist -> %{http_code}\n"
+            echo "== Disk =="
+            df -h / | tail -1
+            echo '```'
+          } > "$OUT"
+          cat "$OUT"
+
+      - name: Publish result to branch
+        run: |
+          set -e
+          mkdir -p docs
+          cp /tmp/probe_result.md docs/PROBE_RESULT.md
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add docs/PROBE_RESULT.md
+          if git diff --cached --quiet; then
+            echo "No change"
+          else
+            git commit -m "ci: publish SDK probe result [skip ci]"
+            git push origin HEAD:arena/f292c452-maverick-2
+          fi
