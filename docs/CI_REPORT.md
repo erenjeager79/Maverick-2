@@ -1,15 +1,15 @@
-# CI Report — 2ecb4ac2
+# CI Report — 6ce798a4
 
-**Status:** `SUCCESS`
+**Status:** `TEST_FAILURE`
 
 ## Engine unit tests (JUnit XML)
 ```
-tests=18 failures=0 errors=0 skipped=0
+(no test result XML found)
 ```
 
 ## APK
-- `app/build/outputs/apk/debug/app-debug.apk` (13744487 bytes)
-- SHA-256: `20a2d928f83c8ec455f167609a24cc1648da84833fea41f061cc7d9ca47f5e3a`
+- `app/build/outputs/apk/debug/app-debug.apk` (13760871 bytes)
+- SHA-256: `6de7bb3cf8e6b287b15cb9b1d729e76ad8a8b0743887f362b1681b9c8e89a675`
 
 ## lint.log — root error
 ```
@@ -33,7 +33,7 @@ Wrote HTML report to file:///home/runner/work/Maverick-2/Maverick-2/app/build/re
 Wrote SARIF report to file:///home/runner/work/Maverick-2/Maverick-2/app/build/reports/lint-results-debug.sarif
 
 > Task :app:lintDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/lint-1797708508546.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/lint-1797712855253.json
 
 BUILD SUCCESSFUL in 44s
 29 actionable tasks: 27 executed, 2 up-to-date
@@ -55,18 +55,24 @@ Consider enabling configuration cache to speed up this build: https://docs.gradl
 > Task :app:mergeDebugNativeLibs
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
 
 > Task :app:stripDebugDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so. Run with --info option to learn more.
 
-> Task :app:writeDebugSigningConfigVersions
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797708553527.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797712900151.json
 
-BUILD SUCCESSFUL in 50s
+BUILD SUCCESSFUL in 43s
 38 actionable tasks: 19 executed, 19 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
+
+```
+
+## test.log — root error
+```
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/SingleStreamDownloaderTest.kt:133:26 Argument type mismatch: actual type is 'ResponseMetadata', but 'DownloadProgress' was expected.
 
 ```
