@@ -41,12 +41,19 @@ object UrlValidator {
         } catch (_: Exception) {
             lastSegment
         }
-        // Remove control chars, path separators, and traversal sequences.
-        val cleaned = decoded
-            .replace(Regex("[\\u0000-\\u001f/\\\\]"), "_")
-            .replace("..", "_")
-            .trim { it == ' ' || it == '.' }
-            .replace(Regex("[<>:\"|?*]"), "_")
-        return if (cleaned.isBlank()) fallback else cleaned.take(180)
+        val cleaned = sanitizeFileName(decoded)
+        return if (cleaned.isBlank()) fallback else cleaned
     }
+
+    /**
+     * Shared filename sanitizer (spec §06): strips control chars, path
+     * separators, traversal sequences and illegal filename characters.
+     * Returns "" when nothing usable remains — callers supply a fallback.
+     */
+    fun sanitizeFileName(raw: String): String = raw
+        .replace(Regex("[\\u0000-\\u001f/\\\\]"), "_")
+        .replace("..", "_")
+        .trim { it == ' ' || it == '.' }
+        .replace(Regex("[<>:\"|?*]"), "_")
+        .take(180)
 }

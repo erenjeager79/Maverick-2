@@ -10,6 +10,12 @@ data class DownloadSpec(
     val destination: File,
     /** Optional expected SHA-256 (hex, case-insensitive) for integrity verification. */
     val expectedSha256: String? = null,
+    /**
+     * Extra request headers (e.g. Authorization for authorized downloads, §06).
+     * Sensitive headers are stripped automatically on cross-origin redirects
+     * and are never written to logs.
+     */
+    val headers: Map<String, String> = emptyMap(),
 )
 
 /** Progress callback payload. [totalBytes] is -1 when the server did not report a length. */
@@ -27,6 +33,10 @@ sealed class DownloadResult {
         val bytesDownloaded: Long,
         val totalBytes: Long,
         val elapsedMs: Long,
+        /** Resolved metadata (Content-Disposition, validators, …) — §06. */
+        val metadata: ResponseMetadata? = null,
+        /** Monotonic stage timings — §13, never fabricated. */
+        val timings: TransferTimings? = null,
     ) : DownloadResult()
 
     data class Failed(

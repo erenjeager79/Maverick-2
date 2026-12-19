@@ -3,6 +3,7 @@ package com.fluxengine.app
 import android.app.Application
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import com.fluxengine.engine.DestinationResolver
 import com.fluxengine.engine.DownloadProgress
 import com.fluxengine.engine.DownloadResult
 import com.fluxengine.engine.DownloadSpec
@@ -30,6 +31,8 @@ data class DownloadUiState(
     val sha256: String? = null,
     val filePath: String? = null,
     val errorMessage: String? = null,
+    /** ETag captured from the response — persisted for resume in checkpoint D (§06). */
+    val etag: String? = null,
 ) {
     val progressFraction: Float?
         get() = if (totalBytes > 0) {
@@ -73,13 +76,16 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
 
         val gen = ++generation
         val fileName = UrlValidator.fileNameFromUrl(url)
-        val dest = File(File(getApplication<Application>().filesDir, "downloads"), fileName)
+        // Conflict resolution before download starts (§06): never silently
+        // overwrite an existing completed file.
+        val downloadsDir = File(getApplication<Application>().filesDir, "downloads")
+        val dest = DestinationResolver.resolve(downloadsDir, fileName)
 
         _ui.update {
             DownloadUiState(
                 state = FluxState.RESOLVING,
                 url = url,
-                fileName = fileName,
+                fileName = dest.name,
             )
         }
 
@@ -89,6 +95,7 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
                 downloader.downloadCatching(
                     DownloadSpec(url = url, destination = dest),
                     onProgress = { p -> onProgress(gen, p, startedAt) },
+                    onHeaders = { meta -> onHeaders(gen, meta) },
                 )
             } catch (e: CancellationException) {
                 // Job cancelled (user action or scope end): mark cancelled only
@@ -107,6 +114,22 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
             if (cause is CancellationException && gen == generation) {
                 _ui.update { it.copy(state = FluxState.CANCELLED, bytesPerSecond = 0L) }
             }
+        }
+    }
+
+    /** Metadata resolved from response headers (§06) — filename wins over URL guess. */
+    private fun onHeaders(gen: Long, meta: com.fluxengine.engine.ResponseMetadata) {
+        if (gen != generation) return // stale callback
+        _ui.update { state ->
+            state.copy(
+                fileName = meta.fileName?.takeIf { it.isNotBlank() } ?: state.fileName,
+                etag = meta.etag,
+                totalBytes = if (state.totalBytes < 0 && meta.contentLength >= 0) {
+                    meta.contentLength
+                } else {
+                    state.totalBytes
+                },
+            )
         }
     }
 
