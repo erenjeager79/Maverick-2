@@ -1,20 +1,19 @@
-# CI Report — 66f45988
+# CI Report — e63ae9cc
 
 **Status:** `TEST_FAILURE`
 
 ## Engine unit tests (JUnit XML)
 ```
-tests=97 failures=4 errors=0 skipped=0
+tests=97 failures=3 errors=0 skipped=0
 failed:
   - com.fluxengine.engine.PersistentDownloadManagerTest#transient failure retries with budget then completes
-  - com.fluxengine.engine.PersistentDownloadManagerTest#restart clears validators and downloads fresh
   - com.fluxengine.engine.SegmentedDownloaderTest#truncated range is requeued and download still completes
   - com.fluxengine.engine.ResumeTest#resume after simulated crash continues from persisted ranges
 ```
 
 ## APK
 - `app/build/outputs/apk/debug/app-debug.apk` (15171217 bytes)
-- SHA-256: `98751574c565ca8c1af5dcb0a51b0343126289491c8f1e40942bda5ce555f9c3`
+- SHA-256: `f3e59f3997caf6983bc94b69d7dcca069fa38cf490fa3567f882070e253c8128`
 
 ## lint.log — root error
 ```
@@ -25,6 +24,7 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengi
 ## build.log — root error
 ```
 > Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:mergeExtDexDebug
 > Task :app:processDebugManifest UP-TO-DATE
 > Task :app:processDebugManifestForPackage UP-TO-DATE
 > Task :app:processDebugResources UP-TO-DATE
@@ -40,13 +40,12 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengi
 > Task :app:stripDebugDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
 
-> Task :app:mergeExtDexDebug
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797719475017.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797720470626.json
 
-BUILD SUCCESSFUL in 37s
+BUILD SUCCESSFUL in 51s
 39 actionable tasks: 19 executed, 20 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
 
@@ -63,6 +62,20 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/flu
 w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:475:13 Unused return value of 'runCatching'.
 w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:476:13 Unused return value of 'runCatching'.
 
+```
+
+## Test failure details
+```
+PersistentDownloadManagerTest > transient failure retries with budget then completes FAILED
+    java.lang.AssertionError at PersistentDownloadManagerTest.kt:210
+---
+ResumeTest > resume after simulated crash continues from persisted ranges FAILED
+    java.lang.AssertionError at ResumeTest.kt:211
+---
+SegmentedDownloaderTest > truncated range is requeued and download still completes FAILED
+    org.junit.internal.ArrayComparisonFailure at SegmentedDownloaderTest.kt:144
+        Caused by: java.lang.AssertionError at SegmentedDownloaderTest.kt:144
+---
 ```
 
 ## Dependency probe (official maven metadata)
@@ -167,7 +180,7 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/flu
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1520 workers=1
-parallelMs=363 workers=4 probeWindow=1048576
-speedup=4.19x
+serialMs=1522 workers=1
+parallelMs=340 workers=4 probeWindow=1048576
+speedup=4.48x
 ```
