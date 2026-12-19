@@ -1,17 +1,15 @@
-# CI Report — d963f05c
+# CI Report — d76c14f0
 
 **Status:** `TEST_FAILURE`
 
 ## Engine unit tests (JUnit XML)
 ```
-tests=97 failures=1 errors=0 skipped=0
-failed:
-  - com.fluxengine.engine.PersistentDownloadManagerTest#transient failure retries with budget then completes
+(no test result XML found)
 ```
 
 ## APK
 - `app/build/outputs/apk/debug/app-debug.apk` (15171217 bytes)
-- SHA-256: `a28a6f25e94cb3291ca01f505ea4311d20f1a0a27d40f9f8f391991a2049c711`
+- SHA-256: `105765c462822cd556df82ed47b774bf5771e5c1cd42dd602990cda2f69c62fd`
 
 ## lint.log — root error
 ```
@@ -21,10 +19,9 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengi
 
 ## build.log — root error
 ```
-> Task :app:processDebugMainManifest UP-TO-DATE
-> Task :app:mergeExtDexDebug
 > Task :app:processDebugManifest UP-TO-DATE
 > Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:checkDebugDuplicateClasses
 > Task :app:processDebugResources UP-TO-DATE
 > Task :app:mergeLibDexDebug
 > Task :app:dexBuilderDebug
@@ -33,17 +30,18 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengi
 > Task :app:mergeDebugNativeLibs
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
-> Task :app:writeDebugSigningConfigVersions
 
 > Task :app:stripDebugDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
 
+> Task :app:writeDebugSigningConfigVersions
+> Task :app:mergeExtDexDebug
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797721268910.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797722152903.json
 
-BUILD SUCCESSFUL in 48s
+BUILD SUCCESSFUL in 36s
 39 actionable tasks: 19 executed, 20 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
 
@@ -59,26 +57,15 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/flu
 w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:188:13 Unused return value of 'runCatching'.
 w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:475:13 Unused return value of 'runCatching'.
 w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:476:13 Unused return value of 'runCatching'.
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/RangeDispatcher.kt:72:59 Unresolved reference 'code' on receiver of type 'MockResponse'.
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/RangeDispatcher.kt:84:59 Unresolved reference 'code' on receiver of type 'MockResponse'.
+e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/RangeDispatcher.kt:117:28 Unresolved reference 'code' on receiver of type 'MockResponse'.
 
 ```
 
 ## Test failure details
 ```
-PersistentDownloadManagerTest > transient failure retries with budget then completes FAILED
-    java.lang.AssertionError: one bounded retry consumed expected:<1> but was:<0>
-        at org.junit.Assert.fail(Assert.java:89)
-        at org.junit.Assert.failNotEquals(Assert.java:835)
-        at org.junit.Assert.assertEquals(Assert.java:120)
-        at com.fluxengine.engine.PersistentDownloadManagerTest$transient failure retries with budget then completes$1.invokeSuspend(PersistentDownloadManagerTest.kt:224)
-        at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
-        at kotlinx.coroutines.internal.ScopeCoroutine.afterResume(Scopes.kt:35)
-        at kotlinx.coroutines.AbstractCoroutine.resumeWith(AbstractCoroutine.kt:101)
-        at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:47)
-        at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
-        at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
-        at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
-        at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
-        at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source)
+> Task :engine:compileTestKotlin FAILED
 ---
 ```
 
@@ -178,13 +165,4 @@ PersistentDownloadManagerTest > transient failure retries with budget then compl
     <lastUpdated>20261216203416</lastUpdated>
   </versioning>
 </metadata>
-```
-
-## Benchmark results
-```
-== Checkpoint C: segmented vs single-stream (throttled) ==
-payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1525 workers=1
-parallelMs=362 workers=4 probeWindow=1048576
-speedup=4.21x
 ```
