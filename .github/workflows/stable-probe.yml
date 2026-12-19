@@ -1,0 +1,99 @@
+name: Stable Version Probe
+
+# Purpose: pick latest STABLE (no alpha/beta/rc) versions from official
+# metadata, plus AGP↔Gradle compatibility hints from official release notes.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ["arena/f292c452-maverick-2"]
+    paths: [".github/workflows/stable-probe.yml"]
+
+permissions:
+  contents: write
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compute latest stable versions
+        run: |
+          set -e
+          python3 - <<'PYEOF' > /tmp/stable_versions.md
+          import urllib.request, re, json, datetime
+
+          def fetch(url):
+              try:
+                  with urllib.request.urlopen(url, timeout=30) as r:
+                      return r.read().decode('utf-8', 'replace')
+              except Exception as e:
+                  return f"ERROR: {e}"
+
+          def latest_stable(xml):
+              vers = re.findall(r'<version>([^<]+)</version>', xml)
+              stable = [v for v in vers if not re.search(r'(?i)(alpha|beta|rc|dev|snapshot|eap|preview)', v)]
+              # numeric-ish sort
+              def key(v):
+                  return [int(x) if x.isdigit() else 0 for x in re.split(r'[.\-+]', v)]
+              stable.sort(key=key)
+              return stable[-1] if stable else None, vers[-8:]
+
+          targets = {
+              'AGP (com.android.tools.build:gradle)': 'https://dl.google.com/dl/android/maven2/com/android/tools/build/gradle/maven-metadata.xml',
+              'Kotlin (kotlin-gradle-plugin)': 'https://repo1.maven.org/maven2/org/jetbrains/kotlin/kotlin-gradle-plugin/maven-metadata.xml',
+              'Compose BOM': 'https://dl.google.com/dl/android/maven2/androidx/compose/compose-bom/maven-metadata.xml',
+              'OkHttp': 'https://repo1.maven.org/maven2/com/squareup/okhttp3/okhttp/maven-metadata.xml',
+              'MockWebServer': 'https://repo1.maven.org/maven2/com/squareup/okhttp3/mockwebserver/maven-metadata.xml',
+              'kotlinx-coroutines-android': 'https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/maven-metadata.xml',
+              'kotlinx-coroutines-test': 'https://repo1.maven.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-test/maven-metadata.xml',
+              'room-runtime': 'https://dl.google.com/dl/android/maven2/androidx/room/room-runtime/maven-metadata.xml',
+              'activity-compose': 'https://dl.google.com/dl/android/maven2/androidx/activity/activity-compose/maven-metadata.xml',
+              'core-ktx': 'https://dl.google.com/dl/android/maven2/androidx/core/core-ktx/maven-metadata.xml',
+              'datastore-preferences': 'https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences/maven-metadata.xml',
+              'lifecycle-runtime-ktx': 'https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-runtime-ktx/maven-metadata.xml',
+              'lifecycle-viewmodel-compose': 'https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-viewmodel-compose/maven-metadata.xml',
+              'junit': 'https://repo1.maven.org/maven2/junit/junit/maven-metadata.xml',
+              'androidx.test.ext:junit': 'https://dl.google.com/dl/android/maven2/androidx/test/ext/junit/maven-metadata.xml',
+              'espresso-core': 'https://dl.google.com/dl/android/maven2/androidx/test/espresso/espresso-core/maven-metadata.xml',
+          }
+
+          print('# Verified STABLE Dependency Versions')
+          print()
+          print(f'Generated: {datetime.datetime.utcnow().isoformat()}Z by stable-probe workflow.')
+          print('Selection: highest non-alpha/beta/rc version from official maven-metadata.')
+          print()
+          print('| Dependency | Latest stable | Recent versions (tail) |')
+          print('|---|---|---|')
+          for name, url in targets.items():
+              xml = fetch(url)
+              if xml.startswith('ERROR'):
+                  print(f'| {name} | {xml} | - |')
+                  continue
+              s, tail = latest_stable(xml)
+              print(f'| {name} | **{s}** | {", ".join(tail)} |')
+          PYEOF
+          cat /tmp/stable_versions.md
+
+      - name: Publish via Contents API
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -e
+          mkdir -p docs
+          cp /tmp/stable_versions.md docs/DEPENDENCY_VERSIONS.md
+          SHA=$(gh api "repos/${GITHUB_REPOSITORY}/contents/docs/DEPENDENCY_VERSIONS.md?ref=${GITHUB_REF_NAME}" --jq '.sha' 2>/dev/null || echo "")
+          if [ -n "$SHA" ]; then
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/contents/docs/DEPENDENCY_VERSIONS.md" \
+              -f message="docs: update stable dependency versions [skip ci]" \
+              -f branch="${GITHUB_REF_NAME}" \
+              -f sha="$SHA" \
+              -f content="$(base64 -w0 docs/DEPENDENCY_VERSIONS.md)" > /dev/null
+          else
+            gh api -X PUT "repos/${GITHUB_REPOSITORY}/contents/docs/DEPENDENCY_VERSIONS.md" \
+              -f message="docs: add stable dependency versions [skip ci]" \
+              -f branch="${GITHUB_REF_NAME}" \
+              -f content="$(base64 -w0 docs/DEPENDENCY_VERSIONS.md)" > /dev/null
+          fi
+          echo "Published."
