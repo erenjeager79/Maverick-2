@@ -85,16 +85,16 @@ class SegmentedDownloader(
 
     suspend fun download(
         spec: DownloadSpec,
-        onProgress: (DownloadProgress) -> Unit = {},
-        onHeaders: (ResponseMetadata) -> Unit = {},
+        onProgress: suspend (DownloadProgress) -> Unit = {},
+        onHeaders: suspend (ResponseMetadata) -> Unit = {},
         resume: ResumeState? = null,
         onSegmentDone: suspend (Segment) -> Unit = {},
     ): DownloadResult = downloadInternal(spec, onProgress, onHeaders, resume, onSegmentDone)
 
     suspend fun downloadCatching(
         spec: DownloadSpec,
-        onProgress: (DownloadProgress) -> Unit = {},
-        onHeaders: (ResponseMetadata) -> Unit = {},
+        onProgress: suspend (DownloadProgress) -> Unit = {},
+        onHeaders: suspend (ResponseMetadata) -> Unit = {},
         resume: ResumeState? = null,
         onSegmentDone: suspend (Segment) -> Unit = {},
     ): DownloadResult = try {
@@ -108,8 +108,8 @@ class SegmentedDownloader(
 
     private suspend fun downloadInternal(
         spec: DownloadSpec,
-        onProgress: (DownloadProgress) -> Unit,
-        onHeaders: (ResponseMetadata) -> Unit,
+        onProgress: suspend (DownloadProgress) -> Unit,
+        onHeaders: suspend (ResponseMetadata) -> Unit,
         resume: ResumeState?,
         onSegmentDone: suspend (Segment) -> Unit,
     ): DownloadResult = withContext(Dispatchers.IO) {
@@ -130,8 +130,8 @@ class SegmentedDownloader(
 
     private suspend fun freshFlow(
         spec: DownloadSpec,
-        onProgress: (DownloadProgress) -> Unit,
-        onHeaders: (ResponseMetadata) -> Unit,
+        onProgress: suspend (DownloadProgress) -> Unit,
+        onHeaders: suspend (ResponseMetadata) -> Unit,
         onSegmentDone: suspend (Segment) -> Unit,
     ): DownloadResult = withContext(Dispatchers.IO) {
         val startedAt = System.nanoTime()
@@ -215,8 +215,8 @@ class SegmentedDownloader(
         startedAt: Long,
         partFile: File,
         destination: File,
-        onProgress: (DownloadProgress) -> Unit,
-        onHeaders: (ResponseMetadata) -> Unit,
+        onProgress: suspend (DownloadProgress) -> Unit,
+        onHeaders: suspend (ResponseMetadata) -> Unit,
         onSegmentDone: suspend (Segment) -> Unit,
     ): DownloadResult = withContext(Dispatchers.IO) {
         val response = partial.response
@@ -298,8 +298,8 @@ class SegmentedDownloader(
     private suspend fun resumeFlow(
         spec: DownloadSpec,
         resume: ResumeState,
-        onProgress: (DownloadProgress) -> Unit,
-        onHeaders: (ResponseMetadata) -> Unit,
+        onProgress: suspend (DownloadProgress) -> Unit,
+        onHeaders: suspend (ResponseMetadata) -> Unit,
         onSegmentDone: suspend (Segment) -> Unit,
     ): DownloadResult = withContext(Dispatchers.IO) {
         val startedAt = System.nanoTime()
@@ -428,7 +428,7 @@ class SegmentedDownloader(
         total: Long,
         ifRangeHeaders: Map<String, String>,
         bytesDone: AtomicLong,
-        onProgress: (DownloadProgress) -> Unit,
+        onProgress: suspend (DownloadProgress) -> Unit,
         onSegmentDone: suspend (Segment) -> Unit,
         initialDone: Long,
     ): String? = withContext(Dispatchers.IO) {
@@ -492,8 +492,8 @@ class SegmentedDownloader(
         headersAt: Long,
         transferStart: Long,
         probeFirstByteAt: Long,
-        onProgress: (DownloadProgress) -> Unit,
-        onHeaders: (ResponseMetadata) -> Unit,
+        onProgress: suspend (DownloadProgress) -> Unit,
+        onHeaders: suspend (ResponseMetadata) -> Unit,
     ): DownloadResult = withContext(Dispatchers.IO) {
         when (abort) {
             null -> { /* all segments committed */ }

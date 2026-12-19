@@ -81,8 +81,8 @@ class SingleStreamDownloader(
      */
     suspend fun download(
         spec: DownloadSpec,
-        onProgress: (DownloadProgress) -> Unit = {},
-        onHeaders: (ResponseMetadata) -> Unit = {},
+        onProgress: suspend (DownloadProgress) -> Unit = {},
+        onHeaders: suspend (ResponseMetadata) -> Unit = {},
     ): DownloadResult = downloadInternal(
         spec, preopened = null, startedAtNs = System.nanoTime(),
         onProgress = onProgress, onHeaders = onHeaders,
@@ -97,8 +97,8 @@ class SingleStreamDownloader(
         spec: DownloadSpec,
         preopened: TransportResponse,
         startedAtNs: Long,
-        onProgress: (DownloadProgress) -> Unit = {},
-        onHeaders: (ResponseMetadata) -> Unit = {},
+        onProgress: suspend (DownloadProgress) -> Unit = {},
+        onHeaders: suspend (ResponseMetadata) -> Unit = {},
     ): DownloadResult = downloadInternal(
         spec, preopened, startedAtNs, onProgress, onHeaders,
     )
@@ -107,8 +107,8 @@ class SingleStreamDownloader(
         spec: DownloadSpec,
         preopened: TransportResponse?,
         startedAtNs: Long,
-        onProgress: (DownloadProgress) -> Unit,
-        onHeaders: (ResponseMetadata) -> Unit,
+        onProgress: suspend (DownloadProgress) -> Unit,
+        onHeaders: suspend (ResponseMetadata) -> Unit,
     ): DownloadResult = withContext(ioDispatcher) {
         val destination = spec.destination
         val partFile = File(destination.parentFile, destination.name + ".part")
@@ -305,8 +305,8 @@ class SingleStreamDownloader(
      */
     suspend fun downloadCatching(
         spec: DownloadSpec,
-        onProgress: (DownloadProgress) -> Unit = {},
-        onHeaders: (ResponseMetadata) -> Unit = {},
+        onProgress: suspend (DownloadProgress) -> Unit = {},
+        onHeaders: suspend (ResponseMetadata) -> Unit = {},
     ): DownloadResult = try {
         download(spec, onProgress, onHeaders)
     } catch (e: CancellationException) {

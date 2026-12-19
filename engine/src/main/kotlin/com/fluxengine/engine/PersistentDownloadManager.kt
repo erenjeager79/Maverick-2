@@ -193,9 +193,9 @@ class PersistentDownloadManager(
      * Classify every persisted record after process death / device restart
      * (§11) and start the resume candidates.
      */
-    suspend fun recoverAll() {
+    suspend fun recoverAll(autoResume: Boolean = autoResumeOnStart) {
         val records = store.observeAll().first()
-        val decisions = RecoveryPlanner.plan(records, autoResumeOnStart)
+        val decisions = RecoveryPlanner.plan(records, autoResume)
         for (d in decisions) {
             when (d.action) {
                 RecoveryPlanner.Action.LEAVE -> Unit
@@ -213,6 +213,19 @@ class PersistentDownloadManager(
                 }
             }
         }
+    }
+
+    /** Resume every resumable record (notification RESUME ALL, §14). */
+    suspend fun resumeAll() {
+        store.observeAll().first()
+            .filter {
+                it.state in setOf(
+                    FluxState.PAUSED, FluxState.RETRY_WAIT,
+                    FluxState.WAITING_FOR_NETWORK, FluxState.WAITING_FOR_STORAGE,
+                    FluxState.WAITING_FOR_PERMISSION, FluxState.QUEUED,
+                )
+            }
+            .forEach { resume(it.id) }
     }
 
     /** Resume everything parked in [state] (e.g. network came back, §11). */
@@ -408,8 +421,11 @@ class PersistentDownloadManager(
         }
     }
 
-    private fun parseRetryAfterSeconds(message: String?): Long? =
-        message?.substringAfter("retry-after=", null)?.toLongOrNull()
+    private fun parseRetryAfterSeconds(message: String?): Long? {
+        val m = message ?: return null
+        if (!m.contains("retry-after=")) return null
+        return m.substringAfter("retry-after=").toLongOrNull()
+    }
 
     /** Durable committed ranges → resume input (§11); null = fresh run. */
     private suspend fun buildResumeState(id: Long, record: DownloadRecord): ResumeState? {

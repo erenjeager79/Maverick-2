@@ -1,12 +1,15 @@
 package com.fluxengine.app
 
+import android.Manifest
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,9 +58,17 @@ import java.io.File
 import java.util.Locale
 
 class MainActivity : ComponentActivity() {
+
+    private val postNotifications =
+        registerForActivityResult(ActivityResultContracts.RequestPermission()) { _ -> }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+        // Foreground-service notifications need runtime approval on 33+ (§14).
+        if (Build.VERSION.SDK_INT >= 33) {
+            postNotifications.launch(Manifest.permission.POST_NOTIFICATIONS)
+        }
         // Launch intent (share-into-app): only when explicitly shared (§15 —
         // no passive clipboard monitoring).
         val sharedText = if (intent?.action == Intent.ACTION_SEND) {
@@ -199,6 +210,8 @@ fun DownloadsScreen(
             } else {
                 DownloadCard(
                     state = state,
+                    onPauseClick = viewModel::pause,
+                    onResumeClick = viewModel::resume,
                     onCancel = viewModel::cancel,
                     onRetry = viewModel::retry,
                     onClear = viewModel::clear,
@@ -214,6 +227,8 @@ fun DownloadsScreen(
 @Composable
 private fun DownloadCard(
     state: DownloadUiState,
+    onPauseClick: () -> Unit,
+    onResumeClick: () -> Unit,
     onCancel: () -> Unit,
     onRetry: () -> Unit,
     onClear: () -> Unit,
@@ -318,6 +333,22 @@ private fun DownloadCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 when {
+                    state.canPause -> {
+                        OutlinedButton(onClick = onPauseClick) {
+                            Text(stringResourceCompat("pause"))
+                        }
+                        OutlinedButton(onClick = onCancel) {
+                            Text(stringResourceCompat("cancel"))
+                        }
+                    }
+                    state.canResume -> {
+                        OutlinedButton(onClick = onResumeClick) {
+                            Text(stringResourceCompat("resume"))
+                        }
+                        OutlinedButton(onClick = onCancel) {
+                            Text(stringResourceCompat("cancel"))
+                        }
+                    }
                     state.isActive -> OutlinedButton(onClick = onCancel) {
                         Text(stringResourceCompat("cancel"))
                     }

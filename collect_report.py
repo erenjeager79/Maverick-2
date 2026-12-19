@@ -109,6 +109,15 @@ def main() -> None:
         print(gradle_error("test.log"))
         print("```")
 
+    # Dependency metadata probe (spec §03) — informs version fixes.
+    if os.path.exists("dep-probe.txt"):
+        print()
+        print("## Dependency probe (official maven metadata)")
+        print("```")
+        with open("dep-probe.txt") as f:
+            print(f.read().strip())
+        print("```")
+
     # Benchmark results produced by :engine:test (SegmentedBenchmarkTest, §12).
     bench = "engine/build/benchmark-results.txt"
     if os.path.exists(bench):

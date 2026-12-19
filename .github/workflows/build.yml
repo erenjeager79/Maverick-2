@@ -29,6 +29,22 @@ jobs:
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
 
+      # Probe official metadata for versions not yet in DEPENDENCY_VERSIONS.md
+      # (spec §03 research before adding a dependency).
+      - name: Probe dependency metadata
+        if: always()
+        run: |
+          {
+            echo "== androidx.work work-runtime =="
+            curl -fsSL https://dl.google.com/dl/android/maven2/androidx/work/work-runtime/maven-metadata.xml | tail -30 || echo probe-failed
+            echo "== androidx.room room-runtime =="
+            curl -fsSL https://dl.google.com/dl/android/maven2/androidx/room/room-runtime/maven-metadata.xml | tail -15 || echo probe-failed
+            echo "== androidx.datastore datastore-preferences =="
+            curl -fsSL https://dl.google.com/dl/android/maven2/androidx/datastore/datastore-preferences/maven-metadata.xml | tail -15 || echo probe-failed
+            echo "== KSP gradle plugin =="
+            curl -fsSL https://plugins.gradle.org/m2/com/google/devtools/ksp/com.google.devtools.ksp.gradle.plugin/maven-metadata.xml | tail -30 || echo probe-failed
+          } > dep-probe.txt 2>&1 || true
+
       - name: Unit tests (engine)
         id: unit
         shell: bash
