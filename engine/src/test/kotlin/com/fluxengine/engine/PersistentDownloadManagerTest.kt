@@ -235,6 +235,11 @@ class PersistentDownloadManagerTest {
         )
 
         val rec = awaitRecord(id) { it.state == FluxState.COMPLETED }
+        assertTrue(
+            "handleFailure retry branch must have run " +
+                "(nextRetryAtMs=${rec.nextRetryAtMs}, codes=${dispatcher.responseCodes()})",
+            rec.nextRetryAtMs > 0,
+        )
         assertEquals("one bounded retry consumed", 1, rec.retryCount)
         assertArrayEquals(data, file.readBytes())
         assertTrue(server.requestCount >= 2)
@@ -297,6 +302,25 @@ class PersistentDownloadManagerTest {
         assertEquals(
             "in-flight state must survive for recovery (§11)",
             FluxState.DOWNLOADING, dead.state,
+        )
+
+        // Pin the durable state right before recovery: stored ranges must
+        // match what is actually on disk (never optimistic, §11).
+        val stored = store.segmentsFor(id).filter { it.isDone }
+        val storedBytes = stored.sumOf { it.length }
+        val partFile = java.io.File(file.parentFile, file.name + ".part")
+        assertTrue("stored ranges exist after crash", storedBytes > 0)
+        assertTrue(
+            ".part must survive process death (len=${partFile.length()})",
+            partFile.exists(),
+        )
+        assertTrue(
+            ".part length (${partFile.length()}) must be >= stored durable bytes ($storedBytes)",
+            partFile.length() >= storedBytes,
+        )
+        assertTrue(
+            "crash must happen before full coverage (stored=$storedBytes total=${data.size})",
+            storedBytes < data.size,
         )
 
         // "Process 2": same persistence, recover on start.
