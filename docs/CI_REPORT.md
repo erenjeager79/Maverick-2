@@ -1,4 +1,4 @@
-# CI Report — 74589b5b
+# CI Report — 175bca09
 
 **Status:** `SUCCESS`
 
@@ -9,7 +9,7 @@ tests=123 failures=0 errors=0 skipped=0
 
 ## APK
 - `app/build/outputs/apk/debug/app-debug.apk` (15203985 bytes)
-- SHA-256: `00b0b190a9a0ea536540d106d547e9cb408646e322eea3c09a5a28cf70a44b41`
+- SHA-256: `12a786a83ab439ddb1999c30f2369feff0654a98e3a35ebb0489c6c19d038efd`
 
 ## lint.log — root error
 ```
@@ -19,7 +19,6 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengi
 
 ## build.log — root error
 ```
-> Task :app:extractDeepLinksDebug UP-TO-DATE
 > Task :app:processDebugMainManifest UP-TO-DATE
 > Task :app:processDebugManifest UP-TO-DATE
 > Task :app:processDebugManifestForPackage UP-TO-DATE
@@ -28,6 +27,7 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengi
 > Task :app:dexBuilderDebug
 > Task :app:mergeDebugJniLibFolders
 > Task :app:mergeProjectDexDebug
+> Task :app:mergeExtDexDebug
 > Task :app:mergeDebugNativeLibs
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
@@ -39,9 +39,9 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797744102311.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797744193825.json
 
-BUILD SUCCESSFUL in 1m 7s
+BUILD SUCCESSFUL in 40s
 39 actionable tasks: 19 executed, 20 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
 
@@ -143,15 +143,37 @@ Consider enabling configuration cache to speed up this build: https://docs.gradl
     <lastUpdated>20261216203416</lastUpdated>
   </versioning>
 </metadata>
+== org.chromium.net cronet-embedded (checkpoint G, §03) ==
+curl: (22) The requested URL returned error: 404
+== com.google.android.gms play-services-cronet (checkpoint G, §03) ==
+<?xml version='1.0' encoding='UTF-8'?>
+<metadata>
+  <groupId>com.google.android.gms</groupId>
+  <artifactId>play-services-cronet</artifactId>
+  <versioning>
+    <latest>18.1.1</latest>
+    <release>18.1.1</release>
+    <versions>
+      <version>16.0.0</version>
+      <version>17.0.0</version>
+      <version>17.0.1</version>
+      <version>18.0.0</version>
+      <version>18.0.1</version>
+      <version>18.1.0</version>
+      <version>18.1.1</version>
+    </versions>
+    <lastUpdated>20251009215748</lastUpdated>
+  </versioning>
+</metadata>
 ```
 
 ## Benchmark results
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1514 workers=1
-parallelMs=365 workers=4 probeWindow=1048576
-speedup=4.15x
+serialMs=1518 workers=1
+parallelMs=323 workers=4 probeWindow=1048576
+speedup=4.70x
 ```
 
 ## Buffer benchmark (§10)
@@ -160,12 +182,12 @@ speedup=4.15x
 # path: chunk copy + SHA-256 update (per buffer fill)
 # runner: GitHub Actions (noisy — indicative)
 size_kB	MiB_per_s
-16	1411.4
-32	1425.1
-64	1422.0
-128	1418.7
-256	1421.8
-512	1399.1
-chosen=64kB (1422.0 MiB/s)
-best=32kB (1425.1 MiB/s)
+16	1926.6
+32	1890.5
+64	1841.3
+128	1900.5
+256	1896.3
+512	1889.8
+chosen=64kB (1841.3 MiB/s)
+best=16kB (1926.6 MiB/s)
 ```
