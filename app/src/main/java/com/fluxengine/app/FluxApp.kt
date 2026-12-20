@@ -14,6 +14,11 @@ import com.fluxengine.app.background.TransferService
 import com.fluxengine.app.data.FluxDatabase
 import com.fluxengine.app.data.RoomDownloadStore
 import com.fluxengine.app.settings.SettingsRepository
+import com.fluxengine.app.transport.CronetTransport
+import com.google.android.gms.net.CronetProviderInstaller
+import org.chromium.net.CronetEngine
+import com.fluxengine.engine.HttpTransport
+import com.fluxengine.engine.OkHttpTransport
 import com.fluxengine.engine.PersistentDownloadManager
 import com.fluxengine.engine.SegmentedDownloader
 import kotlinx.coroutines.CoroutineScope
@@ -44,6 +49,17 @@ class FluxApp : Application() {
     lateinit var downloader: SegmentedDownloader
         private set
 
+    /** Checkpoint G: lazily built Cronet transport (OkHttp stays fallback). */
+    @Volatile
+    private var cronetTransport: CronetTransport? = null
+
+    /** Active transfers — transport swaps are deferred while > 0 (§16). */
+    @Volatile
+    private var activeCount = 0
+
+    @Volatile
+    private var pendingTransport: HttpTransport? = null
+
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onCreate() {
@@ -59,8 +75,44 @@ class FluxApp : Application() {
             scope = appScope,
             downloader = downloader,
             storageCheck = { dir -> hasFreeSpace(dir) },
-            onActiveChanged = { active -> updateForegroundService(active) },
+            onActiveChanged = { active ->
+                activeCount = active
+                if (active == 0) {
+                    // Idle again: apply a transport swap the user chose
+                    // during an active transfer (§16 — never mid-response).
+                    pendingTransport?.let {
+                        pendingTransport = null
+                        downloader.useTransport(it)
+                        Log.i(TAG, "pending transport applied when idle")
+                    }
+                }
+                updateForegroundService(active)
+            },
         )
+
+        // Checkpoint G: prepare the Play-services Cronet provider early
+        // (async, best-effort). Failure is fine — the transport factory
+        // falls back to OkHttp (§16 fallback).
+        CronetProviderInstaller.installProvider(this)
+            .addOnFailureListener { e ->
+                Log.w(TAG, "Cronet provider unavailable, OkHttp fallback", e)
+            }
+
+        // §16 transport selection: OKHTTP / CRONET / AUTO. Applies only
+        // while idle — an active response never switches transport; the
+        // swap is parked and applied when the last transfer finishes.
+        appScope.launch {
+            runCatching {
+                settings.transportMode.collect { mode ->
+                    val transport = buildTransport(mode)
+                    if (activeCount == 0) {
+                        downloader.useTransport(transport)
+                    } else {
+                        pendingTransport = transport
+                    }
+                }
+            }.onFailure { Log.w(TAG, "transport-mode apply failed", it) }
+        }
 
         // §09 workers mode: AUTO → adaptive controller, "N" → fixed N.
         // Takes effect for the next run of each download (safe: a running
@@ -109,6 +161,32 @@ class FluxApp : Application() {
     }
 
     /** §10 low-storage protection: destination volume needs headroom. */
+    /**
+     * §16 transport factory: CRONET (and AUTO) build the Cronet transport
+     * once; any failure — no Play services, provider not installed —
+     * falls back to OkHttp, which remains a functional fallback.
+     */
+    private fun buildTransport(mode: String): HttpTransport = when (mode) {
+        "cronet", "auto" -> ensureCronet() ?: OkHttpTransport()
+        else -> OkHttpTransport()
+    }
+
+    private fun ensureCronet(): CronetTransport? {
+        cronetTransport?.let { return it }
+        synchronized(this) {
+            cronetTransport?.let { return it }
+            return runCatching {
+                // HTTP/2 + HTTP/3 (QUIC) are enabled by Cronet defaults —
+                // §16 HTTP/3 evaluation happens against real h3 endpoints
+                // on device (UNVERIFIED in CI, §25).
+                CronetEngine.Builder(this).build()
+                    .let { CronetTransport(it) }
+            }.onFailure { Log.w(TAG, "Cronet engine unavailable, OkHttp fallback", it) }
+                .getOrNull()
+                ?.also { cronetTransport = it }
+        }
+    }
+
     private fun hasFreeSpace(dir: File): Boolean = try {
         val target = when {
             dir.exists() -> dir

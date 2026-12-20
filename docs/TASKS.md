@@ -116,3 +116,17 @@ features on unresolved defects.
       APK 15,203,985 B, SHA-256
       `1c44d2bcdd36f04a5ecfd2af7046ba93c09ad497b7c5de9ce6c23e73654a167e`;
       buffer table published in CI_REPORT (§10).
+
+## Checkpoint G — Dual Transport (§16)
+
+- [x] G0 §03 research: CI probes for cronet-embedded (Maven Central → 404),
+      play-services-cronet (18.1.1), cronet-api (500.1.0), cronet-bundled
+      (500.1.0) on Google Maven.
+- [x] G1 `CronetTransport` (app) + `CronetBodyStream` (engine) + Segmented
+      `useTransport` swap hook + FluxApp factory with idle-only swaps and
+      OkHttp fallback + Settings/Screen-2 transport chips
+      (OKHTTP/CRONET/AUTO).
+- [x] G2 equivalence tests: `CronetBodyStreamTest` (8) +
+      `HttpTransportContractTest` (8, OkHttp concrete run).
+- [ ] G3 CI green + APK size delta recorded + HTTP/3/perf labelled
+      UNVERIFIED (device) in docs.

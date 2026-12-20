@@ -169,6 +169,7 @@ fun DownloadsScreen(
                 state = state,
                 onModeChange = viewModel::setWorkersMode,
                 onAutoResumeChange = viewModel::setAutoResume,
+                onTransportChange = viewModel::setTransportMode,
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding),
@@ -262,6 +263,7 @@ private fun SettingsPanel(
     state: DownloadUiState,
     onModeChange: (String) -> Unit,
     onAutoResumeChange: (Boolean) -> Unit,
+    onTransportChange: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -288,6 +290,25 @@ private fun SettingsPanel(
                     selected = state.workersMode == mode,
                     onClick = { onModeChange(mode) },
                     label = { Text(mode) },
+                )
+            }
+        }
+
+        HorizontalDivider()
+
+        Text("Transport", style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = "Cronet uses HTTP/2 + HTTP/3 (QUIC) when Play services " +
+                "provides it; otherwise FLUX falls back to OkHttp. Applied " +
+                "between transfers — never mid-download.",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("okhttp", "cronet", "auto").forEach { mode ->
+                FilterChip(
+                    selected = state.transportMode == mode,
+                    onClick = { onTransportChange(mode) },
+                    label = { Text(mode.uppercase()) },
                 )
             }
         }

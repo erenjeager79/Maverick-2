@@ -68,7 +68,7 @@ data class ResumeState(
  * are durable, never optimistic (§11).
  */
 class SegmentedDownloader(
-    private val transport: HttpTransport = OkHttpTransport(),
+    transport: HttpTransport = OkHttpTransport(),
     workers: Int = 4,
     private val progressIntervalMs: Long = 200L,
     /** §09 adaptive tuning; null = fixed worker count. */
@@ -121,6 +121,21 @@ class SegmentedDownloader(
         bufferSize = SingleStreamDownloader.BUFFER_SIZE,
         capacity = 18,
     )
+
+    /**
+     * Active HTTP transport (§07/§16). Volatile: FluxApp swaps it only
+     * while no transfer is active ("do not switch transports during an
+     * active response"), so a run observes one consistent transport from
+     * probe to completion.
+     */
+    @Volatile
+    var transport: HttpTransport = transport
+        private set
+
+    /** Apply a new transport (checkpoint G). Callers must swap only when idle. */
+    fun useTransport(newTransport: HttpTransport) {
+        transport = newTransport
+    }
 
     suspend fun download(
         spec: DownloadSpec,

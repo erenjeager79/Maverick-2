@@ -80,6 +80,10 @@ dependencies {
     implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
+    // Checkpoint G: Cronet transport (spec §16). Runtime provider falls
+    // back to OkHttp when Play services is unavailable (§16 fallback).
+    implementation(libs.play.services.cronet)
+    implementation(libs.cronet.api)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.kotlinx.coroutines.android)
 

@@ -20,6 +20,9 @@ class SettingsRepository(private val context: Context) {
     companion object {
         private val AUTO_RESUME = booleanPreferencesKey("auto_resume_on_start")
         private val WORKERS_MODE = stringPreferencesKey("workers_mode")
+    private val TRANSPORT_MODE = stringPreferencesKey("transport_mode")
+
+    private const val TRANSPORT_OKHTTP = "okhttp"
         const val MODE_AUTO = "AUTO"
         const val MODE_1 = "1"
         const val MODE_2 = "2"
@@ -40,6 +43,14 @@ class SettingsRepository(private val context: Context) {
 
     suspend fun setWorkersMode(mode: String) {
         context.dataStore.edit { it[WORKERS_MODE] = mode }
+    }
+
+    /** §16 transport selection: OKHTTP (default) / CRONET / AUTO. */
+    val transportMode: Flow<String> =
+        context.dataStore.data.map { it[TRANSPORT_MODE] ?: TRANSPORT_OKHTTP }
+
+    suspend fun setTransportMode(mode: String) {
+        context.dataStore.edit { it[TRANSPORT_MODE] = mode }
     }
 
     /** One-shot read for startup decisions. */

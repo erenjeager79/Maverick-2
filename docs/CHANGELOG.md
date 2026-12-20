@@ -35,7 +35,18 @@
 - #12 trailing lambda rebound to onHeaders after signature change.
 - (nothing pending)
 
-### [Unreleased] — Checkpoint C (green: run 50542122840, 60/60, 4.12× bench)
+### [Unreleased]
+
+### Checkpoint G — Dual transport (Cronet) — in progress
+- New: `CronetTransport` (app module, spec §07/§16) — manual redirects
+  identical to OkHttpTransport, streaming body via `CronetBodyStream`
+  (engine, JVM-tested),30 s header/body timeouts, job cancellation.
+- New: transport selection setting (OKHTTP/CRONET/AUTO) on Screen 2;
+  swaps deferred while transfers are active; OkHttp fallback everywhere.
+- Deps (§03 probed): play-services-cronet 18.1.1 + cronet-api 500.1.0;
+  embedded cronet-bundled (+~10 MB) evaluated and excluded pending
+  measurable benefit (§16).
+- Tests: +16 (CronetBodyStreamTest, HttpTransportContractTest). — Checkpoint C (green: run 50542122840, 60/60, 4.12× bench)
 
 #### Added
 - `HttpTransport` interface, `OkHttpTransport` (manual redirects, credential

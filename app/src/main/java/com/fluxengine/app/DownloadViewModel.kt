@@ -31,6 +31,8 @@ data class DownloadUiState(
     val etag: String? = null,
     /** §09/§15 Screen 2: selected workers mode (AUTO or a fixed count). */
     val workersMode: String = "AUTO",
+    /** §16 Screen 2: transport selection OKHTTP/CRONET/AUTO. */
+    val transportMode: String = "okhttp",
     /** §09 Screen 2: automatic resume on start preference. */
     val autoResume: Boolean = true,
     /** §09 Screen 1: live worker target of the running transfer. */
@@ -88,6 +90,12 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
         }
         viewModelScope.launch {
             val app = getApplication<Application>() as FluxApp
+            app.settings.transportMode.collect { mode ->
+                _ui.update { it.copy(transportMode = mode) }
+            }
+        }
+        viewModelScope.launch {
+            val app = getApplication<Application>() as FluxApp
             app.settings.autoResumeOnStart.collect { enabled ->
                 _ui.update { it.copy(autoResume = enabled) }
             }
@@ -98,6 +106,12 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
     fun setWorkersMode(mode: String) {
         viewModelScope.launch {
             (getApplication<Application>() as FluxApp).settings.setWorkersMode(mode)
+        }
+    }
+
+    fun setTransportMode(mode: String) {
+        viewModelScope.launch {
+            (getApplication<Application>() as FluxApp).settings.setTransportMode(mode)
         }
     }
 

@@ -304,3 +304,51 @@ class TransportResponse : Closeable  // code/message/headers/body/finalUrl/redir
 - UI: one immutable `DownloadUiState` per snapshot, progress throttled
   to ≤5 Hz by the engine (200 ms), single active card — recomposition
   cost is negligible. No continuous clipboard monitoring (§15).
+
+---
+
+## Checkpoint G — Dual Transport (Cronet) — §16
+
+### Design
+- `HttpTransport` (C) stays the seam: `CronetTransport` (app module) is a
+  second implementation; the scheduler, storage and recovery layers are
+  untouched (§07 "design for later Cronet without rewriting").
+- **Manual redirects on both transports**: Cronet's `onRedirectReceived`
+  cancels the request and hands Location to the same loop as
+  OkHttpTransport — identical redirect limit (10), scheme checks and
+  cross-origin sensitive-header stripping (§16 equivalence).
+- **Streaming + backpressure**: `CronetBodyStream` (engine, JVM-testable)
+  bridges async callbacks to the blocking InputStream contract; one async
+  read in flight, next issued only when the queue reports room — never
+  whole files in memory (§07).
+- **Timeouts**: Cronet has no per-request timeout API → headers latch
+  (30 s) + body stall deadline (30 s), matching the OkHttp client.
+- **Cancellation**: job completion cancels the in-flight UrlRequest;
+  blocked reads fail immediately.
+- **No mid-response switching**: FluxApp swaps transports only while
+  `activeCount == 0`; a swap requested during activity is parked in
+  `pendingTransport` and applied when the last transfer finishes (§16).
+  Identity is revalidated per download by the existing probe (freshFlow)
+  and resume identity check (§16 "revalidate between requests").
+- **Fallback**: `buildTransport` returns OkHttp whenever Cronet engine
+  creation or provider install fails — OkHttp remains a functional
+  fallback (§16).
+
+### Dependencies (§03 probed via CI, runs 50585433013/50586301374)
+- `com.google.android.gms:play-services-cronet:18.1.1` (provider, ~30 KB)
+  + `org.chromium.net:cronet-api:500.1.0` (API classes).
+- **Evaluated and excluded**: `org.chromium.net:cronet-bundled:500.1.0`
+  (embedded, +~10 MB native) — §16: permanent inclusion requires
+  measurable benefit; benefit needs a device benchmark → UNVERIFIED (§25).
+
+### Testing (§16 "same correctness tests against both transports")
+- `CronetBodyStreamTest` (8): ordering, EOF, partial reads, backpressure
+  gate + rearm, error propagation, close wake-up, stall timeout,
+  multithreaded producer/consumer — runs in `:engine:test` every CI run.
+- `HttpTransportContractTest` (8): range/206, redirect chain + limit,
+  error surfacing, identity encoding, cross-origin header stripping,
+  same-origin header retention — concrete run on OkHttpTransport; the
+  identical cases are the Cronet on-device contract (device run
+  UNVERIFIED in CI — no emulator on GitHub runners, §25).
+- CronetTransport itself cannot load its native library on JVM — its
+  policy core is the shared contract + the stream bridge tests above.
