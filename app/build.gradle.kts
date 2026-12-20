@@ -81,9 +81,14 @@ dependencies {
     implementation(libs.androidx.compose.ui)
     implementation(libs.androidx.compose.material3)
     // Checkpoint G: Cronet transport (spec §16). Runtime provider falls
-    // back to OkHttp when Play services is unavailable (§16 fallback).
+    // fallback to OkHttp when Play services is unavailable (§16 fallback).
     implementation(libs.play.services.cronet)
     implementation(libs.cronet.api)
+    // The Cronet dependency tree surfaces an androidx.fragment older than
+    // 1.3.0, which trips lint InvalidFragmentVersionForActivityResult on
+    // MainActivity's registerForActivityResult — pin a modern version so
+    // Gradle resolves upward (defect #27).
+    implementation("androidx.fragment:fragment:1.8.5")
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.kotlinx.coroutines.android)
 
