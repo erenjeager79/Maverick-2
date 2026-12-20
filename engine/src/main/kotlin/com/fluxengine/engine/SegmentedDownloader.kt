@@ -795,6 +795,11 @@ class SegmentedDownloader(
             val item = queue.poll() ?: return
             val seg = item.segment
             var committed = 0L
+            // A retryable failure requeues the segment (bounded) and this
+            // worker keeps going — exiting here could drain the pool to zero
+            // while work is still queued (the whole download would stall
+            // short of full coverage).
+            var retry = false
 
             try {
                 transport.execute(
@@ -872,7 +877,7 @@ class SegmentedDownloader(
                                 queue, seg, committed, item, abortReason,
                                 bytesDone, reason = "http-${resp.code}",
                             )
-                            return
+                            retry = true
                         }
 
                         else -> {
@@ -884,14 +889,15 @@ class SegmentedDownloader(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: IOException) {
-                // Connection dropped mid-range: coordinated requeue of only
-                // the uncommitted remainder (§08 safe work redistribution).
+                // Connection dropped mid-range: bounded requeue of the whole
+                // segment (§08 safe redistribution; never a coverage hole).
                 handleFailure(
                     queue, seg, committed, item, abortReason,
                     bytesDone, reason = "io: ${e.message ?: e.javaClass.simpleName}",
                 )
-                return
+                retry = true
             }
+            if (retry) continue
         }
     }
 
