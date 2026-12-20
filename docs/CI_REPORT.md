@@ -1,51 +1,31 @@
-# CI Report — 6796f98e
+# CI Report — 40982916
 
-**Status:** `TEST_FAILURE`
+**Status:** `BUILD_FAILURE`
 
 ## Engine unit tests (JUnit XML)
 ```
-tests=111 failures=1 errors=0 skipped=0
+tests=116 failures=2 errors=0 skipped=0
 failed:
   - com.fluxengine.engine.AdaptiveControllerTest#conservative initial count clamped to bounds
+  - com.fluxengine.engine.SegmentedDownloaderAdaptiveTest#server backpressure reduces the worker target
 ```
 
 ## APK
-- `app/build/outputs/apk/debug/app-debug.apk` (15187601 bytes)
-- SHA-256: `96dc6a3cbfccd2ae843a28e4d8e3764ff0828ca275e05c7cf201f674a9ec976c`
+- (no APK produced)
 
 ## lint.log — root error
 ```
-w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:129:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:29:34 Unresolved reference 'icons'.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:30:34 Unresolved reference 'icons'.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:161:43 Unresolved reference 'Icons'.
 
 ```
 
 ## build.log — root error
 ```
-> Task :app:extractDeepLinksDebug UP-TO-DATE
-> Task :app:processDebugMainManifest UP-TO-DATE
-> Task :app:processDebugManifest UP-TO-DATE
-> Task :app:processDebugManifestForPackage UP-TO-DATE
-> Task :app:processDebugResources UP-TO-DATE
-> Task :app:mergeLibDexDebug
-> Task :app:dexBuilderDebug
-> Task :app:mergeDebugJniLibFolders
-> Task :app:mergeProjectDexDebug
-> Task :app:mergeDebugNativeLibs
-> Task :app:validateSigningDebug
-> Task :app:writeDebugAppMetadata
-> Task :app:writeDebugSigningConfigVersions
-
-> Task :app:stripDebugDebugSymbols
-Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
-
-> Task :app:packageDebug
-> Task :app:createDebugApkListingFileRedirect
-> Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797729905676.json
-
-BUILD SUCCESSFUL in 1m 4s
-39 actionable tasks: 19 executed, 20 up-to-date
-Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:29:34 Unresolved reference 'icons'.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:30:34 Unresolved reference 'icons'.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:161:43 Unresolved reference 'Icons'.
 
 ```
 
@@ -56,10 +36,10 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/flu
 w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:54:27 The corresponding parameter in the supertype 'DownloadStore' is named 'segments'. This may cause problems when calling this function with named arguments.
 w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:73:9 Expression is unused.
 w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/OkHttpTransport.kt:139:17 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:195:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:397:49 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DownloadResult.Failed'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:524:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:525:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:222:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:425:49 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DownloadResult.Failed'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:639:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:640:13 Unused return value of 'runCatching'.
 
 ```
 
@@ -70,6 +50,22 @@ AdaptiveControllerTest > conservative initial count clamped to bounds FAILED
         at com.fluxengine.engine.AdaptiveController.<init>(AdaptiveController.kt:47)
         at com.fluxengine.engine.AdaptiveController.<init>(AdaptiveController.kt:22)
         at com.fluxengine.engine.AdaptiveControllerTest.conservative initial count clamped to bounds(AdaptiveControllerTest.kt:32)
+---
+SegmentedDownloaderAdaptiveTest > server backpressure reduces the worker target FAILED
+    java.lang.AssertionError: got Failed(httpCode=null, message=Incomplete coverage: 1048576 of 2097152 bytes)
+        at org.junit.Assert.fail(Assert.java:89)
+        at org.junit.Assert.assertTrue(Assert.java:42)
+        at com.fluxengine.engine.SegmentedDownloaderAdaptiveTest$server backpressure reduces the worker target$1.invokeSuspend(SegmentedDownloaderAdaptiveTest.kt:89)
+        at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
+        at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
+        at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
+        at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
+        at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
+        at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source)
+        at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
+        at kotlinx.coroutines.BuildersKt.runBlockingK(Unknown Source)
+        at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
+        at kotlinx.coroutines.BuildersKt.runBlockingK$default(Unknown Source)
 ---
 ```
 
@@ -175,7 +171,7 @@ AdaptiveControllerTest > conservative initial count clamped to bounds FAILED
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1513 workers=1
+serialMs=1522 workers=1
 parallelMs=357 workers=4 probeWindow=1048576
-speedup=4.24x
+speedup=4.26x
 ```
