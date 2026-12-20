@@ -1,17 +1,15 @@
-# CI Report — 5817d7c9
+# CI Report — db6b08ce
 
-**Status:** `TEST_FAILURE`
+**Status:** `SUCCESS`
 
 ## Engine unit tests (JUnit XML)
 ```
-tests=155 failures=1 errors=0 skipped=0
-failed:
-  - com.fluxengine.engine.LearningTest#recommendation requires minimum observations and confidence
+tests=155 failures=0 errors=0 skipped=0
 ```
 
 ## APK
 - `app/build/outputs/apk/debug/app-debug.apk` (16153063 bytes)
-- SHA-256: `6dd64cb45d5400fbd59c22b4c50d3247ea50c64069d217b9fc9043584cab52b7`
+- SHA-256: `aea36c8d9d2853a82ad2feaffb7a6279be6a20d99abd7d0f52f073dca9fdae6e`
 
 ## lint.log — root error
 ```
@@ -44,40 +42,12 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797749731251.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797750339371.json
 
-BUILD SUCCESSFUL in 46s
+BUILD SUCCESSFUL in 54s
 39 actionable tasks: 19 executed, 20 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
 
-```
-
-## test.log — root error
-```
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/HttpTransport.kt:40:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/HttpTransport.kt:41:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:54:27 The corresponding parameter in the supertype 'DownloadStore' is named 'segments'. This may cause problems when calling this function with named arguments.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:73:9 Expression is unused.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/OkHttpTransport.kt:139:17 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:260:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:465:49 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DownloadResult.Failed'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:679:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:680:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/BufferBenchmarkTest.kt:70:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/HttpTransportContractTest.kt:49:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/HttpTransportContractTest.kt:140:13 Unused return value of 'runCatching'.
-
-```
-
-## Test failure details
-```
-LearningTest > recommendation requires minimum observations and confidence FAILED
-    java.lang.AssertionError: below min observations expected null, but was:<LearningRecommendation(workers=4, rangeBytes=262144, confidence=0.6666666666666666)>
-        at org.junit.Assert.fail(Assert.java:89)
-        at org.junit.Assert.failNotNull(Assert.java:756)
-        at org.junit.Assert.assertNull(Assert.java:738)
-        at com.fluxengine.engine.LearningTest.recommendation requires minimum observations and confidence(LearningTest.kt:118)
----
 ```
 
 ## Dependency probe (official maven metadata)
@@ -267,9 +237,9 @@ curl: (22) The requested URL returned error: 404
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1510 workers=1
-parallelMs=353 workers=4 probeWindow=1048576
-speedup=4.28x
+serialMs=1652 workers=1
+parallelMs=683 workers=4 probeWindow=1048576
+speedup=2.42x
 ```
 
 ## Buffer benchmark (§10)
@@ -278,12 +248,12 @@ speedup=4.28x
 # path: chunk copy + SHA-256 update (per buffer fill)
 # runner: GitHub Actions (noisy — indicative)
 size_kB	MiB_per_s
-16	1694.9
-32	1689.6
-64	1688.0
-128	1684.7
-256	1680.4
-512	1678.5
-chosen=64kB (1688.0 MiB/s)
-best=16kB (1694.9 MiB/s)
+16	1576.6
+32	1571.0
+64	1578.6
+128	1585.5
+256	1584.7
+512	1587.4
+chosen=64kB (1578.6 MiB/s)
+best=512kB (1587.4 MiB/s)
 ```
