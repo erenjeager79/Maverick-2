@@ -1,6 +1,6 @@
-# CI Report — 327824e4
+# CI Report — 66efd9e4
 
-**Status:** `BUILD_FAILURE`
+**Status:** `LINT_FAILURE`
 
 ## Engine unit tests (JUnit XML)
 ```
@@ -8,17 +8,45 @@ tests=139 failures=0 errors=0 skipped=0
 ```
 
 ## APK
-- (no APK produced)
+- `app/build/outputs/apk/debug/app-debug.apk` (16050290 bytes)
+- SHA-256: `c02c123d27b1cf0a77c970bccc10be2e25951fb6a91d0cba6f445626af49240b`
 
 ## lint.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:330:2 Syntax error: Missing '}.
+w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:221:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:255:35 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:287:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:313:17 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 
 ```
 
 ## build.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:330:2 Syntax error: Missing '}.
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:mergeLibDexDebug
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeProjectDexDebug
+> Task :app:mergeDebugNativeLibs
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
+
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
+
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797747162354.json
+
+BUILD SUCCESSFUL in 1m 2s
+39 actionable tasks: 19 executed, 20 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
 
 ```
 
@@ -205,7 +233,7 @@ curl: (22) The requested URL returned error: 404
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1516 workers=1
+serialMs=1513 workers=1
 parallelMs=364 workers=4 probeWindow=1048576
 speedup=4.16x
 ```
@@ -216,12 +244,12 @@ speedup=4.16x
 # path: chunk copy + SHA-256 update (per buffer fill)
 # runner: GitHub Actions (noisy — indicative)
 size_kB	MiB_per_s
-16	1462.3
-32	1458.0
-64	1456.4
-128	1454.7
-256	1454.3
-512	1427.9
-chosen=64kB (1456.4 MiB/s)
-best=16kB (1462.3 MiB/s)
+16	1256.8
+32	1271.8
+64	1270.0
+128	1269.6
+256	1267.4
+512	1269.8
+chosen=64kB (1270.0 MiB/s)
+best=32kB (1271.8 MiB/s)
 ```
