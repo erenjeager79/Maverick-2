@@ -1,17 +1,15 @@
-# CI Report — 26f731e6
+# CI Report — cbc6156b
 
-**Status:** `TEST_FAILURE`
+**Status:** `SUCCESS`
 
 ## Engine unit tests (JUnit XML)
 ```
-tests=97 failures=1 errors=0 skipped=0
-failed:
-  - com.fluxengine.engine.PersistentDownloadManagerTest#transient failure retries with budget then completes
+tests=97 failures=0 errors=0 skipped=0
 ```
 
 ## APK
 - `app/build/outputs/apk/debug/app-debug.apk` (15171217 bytes)
-- SHA-256: `dfb16b02bb46d77f6f868cf616001c85c54826d29c8d22ea3be273e9632a311f`
+- SHA-256: `7d49860160b6a6db7d9269d6ab646402df41a182a276ac5ec7be1cb70c546bf0`
 
 ## lint.log — root error
 ```
@@ -21,7 +19,7 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengi
 
 ## build.log — root error
 ```
-> Task :app:mergeExtDexDebug
+> Task :app:extractDeepLinksDebug UP-TO-DATE
 > Task :app:processDebugMainManifest UP-TO-DATE
 > Task :app:processDebugManifest UP-TO-DATE
 > Task :app:processDebugManifestForPackage UP-TO-DATE
@@ -33,53 +31,20 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengi
 > Task :app:mergeDebugNativeLibs
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
 
 > Task :app:stripDebugDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
 
-> Task :app:writeDebugSigningConfigVersions
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797727543544.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797728746210.json
 
-BUILD SUCCESSFUL in 51s
+BUILD SUCCESSFUL in 1m 3s
 39 actionable tasks: 19 executed, 20 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
 
-```
-
-## test.log — root error
-```
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/HttpTransport.kt:40:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/HttpTransport.kt:41:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:54:27 The corresponding parameter in the supertype 'DownloadStore' is named 'segments'. This may cause problems when calling this function with named arguments.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:73:9 Expression is unused.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/OkHttpTransport.kt:139:17 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:188:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:502:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:503:13 Unused return value of 'runCatching'.
-
-```
-
-## Test failure details
-```
-PersistentDownloadManagerTest > transient failure retries with budget then completes FAILED
-    java.lang.AssertionError: handleFailure retry branch must have run (midGen=1 midState=COMPLETED midRetry=0 midNext=0 finalGen=1 finalRetry=0 nextRetryAtMs=0 err=null codes=[503, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206, 206] requests=18)
-        at org.junit.Assert.fail(Assert.java:89)
-        at org.junit.Assert.assertTrue(Assert.java:42)
-        at com.fluxengine.engine.PersistentDownloadManagerTest$transient failure retries with budget then completes$1.invokeSuspend(PersistentDownloadManagerTest.kt:238)
-        at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
-        at kotlinx.coroutines.internal.ScopeCoroutine.afterResume(Scopes.kt:35)
-        at kotlinx.coroutines.AbstractCoroutine.resumeWith(AbstractCoroutine.kt:101)
-        at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:47)
-        at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
-        at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
-        at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
-        at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
-        at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source)
-        at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
----
 ```
 
 ## Dependency probe (official maven metadata)
@@ -184,7 +149,7 @@ PersistentDownloadManagerTest > transient failure retries with budget then compl
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1528 workers=1
-parallelMs=329 workers=4 probeWindow=1048576
-speedup=4.64x
+serialMs=1514 workers=1
+parallelMs=362 workers=4 probeWindow=1048576
+speedup=4.18x
 ```
