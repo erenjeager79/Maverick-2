@@ -1,4 +1,4 @@
-# CI Report — 14970bc2
+# CI Report — 74589b5b
 
 **Status:** `SUCCESS`
 
@@ -9,7 +9,7 @@ tests=123 failures=0 errors=0 skipped=0
 
 ## APK
 - `app/build/outputs/apk/debug/app-debug.apk` (15203985 bytes)
-- SHA-256: `1c44d2bcdd36f04a5ecfd2af7046ba93c09ad497b7c5de9ce6c23e73654a167e`
+- SHA-256: `00b0b190a9a0ea536540d106d547e9cb408646e322eea3c09a5a28cf70a44b41`
 
 ## lint.log — root error
 ```
@@ -39,9 +39,9 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797743168581.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797744102311.json
 
-BUILD SUCCESSFUL in 42s
+BUILD SUCCESSFUL in 1m 7s
 39 actionable tasks: 19 executed, 20 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
 
@@ -149,9 +149,9 @@ Consider enabling configuration cache to speed up this build: https://docs.gradl
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1517 workers=1
-parallelMs=321 workers=4 probeWindow=1048576
-speedup=4.73x
+serialMs=1514 workers=1
+parallelMs=365 workers=4 probeWindow=1048576
+speedup=4.15x
 ```
 
 ## Buffer benchmark (§10)
@@ -160,12 +160,12 @@ speedup=4.73x
 # path: chunk copy + SHA-256 update (per buffer fill)
 # runner: GitHub Actions (noisy — indicative)
 size_kB	MiB_per_s
-16	1823.3
-32	1814.8
-64	1812.8
-128	1810.3
-256	1811.7
-512	1807.7
-chosen=64kB (1812.8 MiB/s)
-best=16kB (1823.3 MiB/s)
+16	1411.4
+32	1425.1
+64	1422.0
+128	1418.7
+256	1421.8
+512	1399.1
+chosen=64kB (1422.0 MiB/s)
+best=32kB (1425.1 MiB/s)
 ```
