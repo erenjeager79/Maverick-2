@@ -1,4 +1,4 @@
-# CI Report — db6b08ce
+# CI Report — 0d351382
 
 **Status:** `SUCCESS`
 
@@ -9,7 +9,7 @@ tests=155 failures=0 errors=0 skipped=0
 
 ## APK
 - `app/build/outputs/apk/debug/app-debug.apk` (16153063 bytes)
-- SHA-256: `aea36c8d9d2853a82ad2feaffb7a6279be6a20d99abd7d0f52f073dca9fdae6e`
+- SHA-256: `2223759991540677abdd869de9a4f240288af7c20903b1b719122ed96228670d`
 
 ## lint.log — root error
 ```
@@ -34,17 +34,17 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengi
 > Task :app:mergeDebugNativeLibs
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
 
 > Task :app:stripDebugDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
 
-> Task :app:writeDebugSigningConfigVersions
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797750339371.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797750916128.json
 
-BUILD SUCCESSFUL in 54s
+BUILD SUCCESSFUL in 57s
 39 actionable tasks: 19 executed, 20 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
 
@@ -237,9 +237,9 @@ curl: (22) The requested URL returned error: 404
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1652 workers=1
-parallelMs=683 workers=4 probeWindow=1048576
-speedup=2.42x
+serialMs=1545 workers=1
+parallelMs=373 workers=4 probeWindow=1048576
+speedup=4.14x
 ```
 
 ## Buffer benchmark (§10)
@@ -248,12 +248,12 @@ speedup=2.42x
 # path: chunk copy + SHA-256 update (per buffer fill)
 # runner: GitHub Actions (noisy — indicative)
 size_kB	MiB_per_s
-16	1576.6
-32	1571.0
-64	1578.6
-128	1585.5
-256	1584.7
-512	1587.4
-chosen=64kB (1578.6 MiB/s)
-best=512kB (1587.4 MiB/s)
+16	1319.0
+32	1314.6
+64	1325.2
+128	1338.8
+256	1313.5
+512	1330.6
+chosen=64kB (1325.2 MiB/s)
+best=128kB (1338.8 MiB/s)
 ```
