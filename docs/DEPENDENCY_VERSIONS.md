@@ -21,3 +21,17 @@ Selection: highest non-alpha/beta/rc version from official maven-metadata.
 | junit | **4.13.2** | 4.13-beta-1, 4.13-beta-2, 4.13-beta-3, 4.13-rc-1, 4.13-rc-2, 4.13, 4.13.1, 4.13.2 |
 | androidx.test.ext:junit | **1.3.0** | 1.3.0-alpha02, 1.3.0-alpha03, 1.3.0-beta01, 1.3.0-rc01, 1.3.0, 1.4.0-alpha01, 1.4.0-alpha03, 1.4.0-alpha04 |
 | espresso-core | **3.7.0** | 3.7.0-alpha03, 3.7.0-alpha04, 3.7.0-beta01, 3.7.0-rc01, 3.7.0, 3.8.0-alpha01, 3.8.0-alpha03, 3.8.0-alpha04 |
+
+## Probe confirmation (Checkpoint D, CI run 50547987566)
+
+The workflow "Probe dependency metadata" step published official
+maven-metadata for the D pins — all verified present and stable:
+
+| Dependency | Pinned | Probe result |
+|---|---|---|
+| androidx.work:work-runtime | 2.10.1 | exists (stable line up to 2.11.x) |
+| androidx.room:room-runtime | 2.8.5 | latest stable |
+| androidx.datastore:datastore-preferences | 1.3.0 | latest stable (1.4.0-alpha only) |
+| com.google.devtools.ksp | 2.3.16 | latest (KSP2) |
+
+Re-probe before changing any pin.

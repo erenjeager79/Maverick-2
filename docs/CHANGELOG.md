@@ -68,3 +68,18 @@
 - Build: KSP 2.3.16, Room 2.8.5, WorkManager 2.10.1, DataStore 1.3.0;
   CI dependency-metadata probe step; full test-failure traces in
   CI_REPORT.
+
+#### Fixed (during Checkpoint D hardening)
+- Reported-coverage holes: failed segments now requeue whole (segments
+  are only ever reported after force; partial prefixes were invisible).
+- Resume with full durable coverage but .part already renamed accepts the
+  published destination (kill-between-rename-and-record-update, §11).
+- Transient identity-probe errors (408/425/429/5xx) keep the .part and
+  surface `retry-after=`; only version changes discard durable state.
+- OkHttp transparently re-issues 503s that carry `Retry-After: 0` —
+  engine tests inject `Retry-After: 1` so FLUX's own bounded backoff is
+  what gets exercised; the probe failure message now carries the server
+  directive for RetryPolicy (§11).
+- Green: run `50562684837` (`cbc6156`) — 97/97, lint ✓, APK
+  15,171,217 B, SHA-256
+  `7d49860160b6a6db7d9269d6ab646402df41a182a276ac5ec7be1cb70c546bf0`.

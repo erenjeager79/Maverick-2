@@ -79,8 +79,20 @@
 - CI defects fixed on the way: #14 withLock Unit returns; #15 suspend
   callback types + substringAfter(null); #16 missing KSP plugin alias in
   app; restart-test observation bug; crash-test writer-race (join scope).
-- Tests: 97 total; last fully-green scope reduced failures 4 → 1
-  (`transient failure retries`) — instrumented with served-code recording
-  + RETRY_WAIT checkpoint for root-cause (run 50552437203).
-- Status: IN ITERATION (§25 honest label) — final green run id + APK/SHA
-  recorded here when collected.
+- Tests: 97 total. Failure triage 4 → 3 → 2 → 1 → 0 across runs
+  50547987566 → 50549587523 → 50550869262 → 50555398548 → 50562684837.
+- Root causes found (all real defects, not flakes):
+  1. restart test observed the stale run-1 record (needed generation>1);
+  2. crash test raced two writers on one .part (join the scope job);
+  3. truncation requeued only the remainder → unreported prefix = hole in
+     reported coverage (requeue the whole segment now);
+  4. full-coverage resume with .part already renamed away failed instead
+     of accepting the published destination (kill-after-publish window);
+  5. **`Retry-After: 0` made OkHttp transparently re-issue the injected
+     503 before FLUX's RetryPolicy ever saw it** — the transient-retry
+     test now serves `Retry-After: 1`, the probe HardFail message carries
+     `retry-after=` (spec §11 honor), and transient identity-probe errors
+     keep the .part instead of discarding durable state.
+- **Status: CHECKPOINT D GREEN — run `50562684837` / `cbc6156`,
+  97/97 tests, lint pass, APK 15,171,217 B, SHA-256
+  `7d49860160b6a6db7d9269d6ab646402df41a182a276ac5ec7be1cb70c546bf0`**.

@@ -81,4 +81,6 @@ features on unresolved defects.
       notification actions, BootReceiver/RecoveryWorker, DataStore
       settings, ViewModel on the record stream, manifest/permissions,
       network park/restore.
-- [x] D5 CI green (97 tests) + docs + APK.
+- [x] D5 CI green — run `50562684837` (`cbc6156`): 97/97, lint ✓,
+      APK 15,171,217 B, SHA-256
+      `7d49860160b6a6db7d9269d6ab646402df41a182a276ac5ec7be1cb70c546bf0`.
