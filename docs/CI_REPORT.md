@@ -1,39 +1,49 @@
-# CI Report — c9125a04
+# CI Report — 14970bc2
 
-**Status:** `BUILD_FAILURE`
+**Status:** `SUCCESS`
 
 ## Engine unit tests (JUnit XML)
 ```
-(no test result XML found)
+tests=123 failures=0 errors=0 skipped=0
 ```
 
 ## APK
-- (no APK produced)
+- `app/build/outputs/apk/debug/app-debug.apk` (15203985 bytes)
+- SHA-256: `1c44d2bcdd36f04a5ecfd2af7046ba93c09ad497b7c5de9ce6c23e73654a167e`
 
 ## lint.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/BufferPool.kt:33:14 Unresolved reference 'pollFirst' on receiver of type 'ArrayDeque<ByteArray>'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/BufferPool.kt:33:27 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/BufferPool.kt:33:27 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/BufferPool.kt:33:31 Cannot infer type for type parameter 'T'. Specify it explicitly.
+w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:143:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 
 ```
 
 ## build.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/BufferPool.kt:33:14 Unresolved reference 'pollFirst' on receiver of type 'ArrayDeque<ByteArray>'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/BufferPool.kt:33:27 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/BufferPool.kt:33:27 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/BufferPool.kt:33:31 Cannot infer type for type parameter 'T'. Specify it explicitly.
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:mergeLibDexDebug
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeProjectDexDebug
+> Task :app:mergeDebugNativeLibs
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
 
-```
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
 
-## test.log — root error
-```
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/BufferPool.kt:33:14 Unresolved reference 'pollFirst' on receiver of type 'ArrayDeque<ByteArray>'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/BufferPool.kt:33:27 Cannot infer type for type parameter 'T'. Specify it explicitly.
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/BufferPool.kt:33:27 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/BufferPool.kt:33:31 Cannot infer type for type parameter 'T'. Specify it explicitly.
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797743168581.json
+
+BUILD SUCCESSFUL in 42s
+39 actionable tasks: 19 executed, 20 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
 
 ```
 
@@ -133,4 +143,29 @@ e: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/flu
     <lastUpdated>20261216203416</lastUpdated>
   </versioning>
 </metadata>
+```
+
+## Benchmark results
+```
+== Checkpoint C: segmented vs single-stream (throttled) ==
+payloadBytes=4194304 throttle=262144B/100ms
+serialMs=1517 workers=1
+parallelMs=321 workers=4 probeWindow=1048576
+speedup=4.73x
+```
+
+## Buffer benchmark (§10)
+```
+# §10 buffer benchmark (median of 5 × 64 MiB)
+# path: chunk copy + SHA-256 update (per buffer fill)
+# runner: GitHub Actions (noisy — indicative)
+size_kB	MiB_per_s
+16	1823.3
+32	1814.8
+64	1812.8
+128	1810.3
+256	1811.7
+512	1807.7
+chosen=64kB (1812.8 MiB/s)
+best=16kB (1823.3 MiB/s)
 ```
