@@ -1,4 +1,4 @@
-# CI Report — 175bca09
+# CI Report — 7636b9d0
 
 **Status:** `SUCCESS`
 
@@ -9,7 +9,7 @@ tests=123 failures=0 errors=0 skipped=0
 
 ## APK
 - `app/build/outputs/apk/debug/app-debug.apk` (15203985 bytes)
-- SHA-256: `12a786a83ab439ddb1999c30f2369feff0654a98e3a35ebb0489c6c19d038efd`
+- SHA-256: `bf956229f6312e5ebd23ac503abfc6ab52b0b566b5e515c861ee64831f9de96f`
 
 ## lint.log — root error
 ```
@@ -19,6 +19,7 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengi
 
 ## build.log — root error
 ```
+> Task :app:extractDeepLinksDebug UP-TO-DATE
 > Task :app:processDebugMainManifest UP-TO-DATE
 > Task :app:processDebugManifest UP-TO-DATE
 > Task :app:processDebugManifestForPackage UP-TO-DATE
@@ -27,7 +28,6 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengi
 > Task :app:dexBuilderDebug
 > Task :app:mergeDebugJniLibFolders
 > Task :app:mergeProjectDexDebug
-> Task :app:mergeExtDexDebug
 > Task :app:mergeDebugNativeLibs
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
@@ -39,9 +39,9 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797744193825.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797744816168.json
 
-BUILD SUCCESSFUL in 40s
+BUILD SUCCESSFUL in 46s
 39 actionable tasks: 19 executed, 20 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
 
@@ -165,15 +165,57 @@ curl: (22) The requested URL returned error: 404
     <lastUpdated>20251009215748</lastUpdated>
   </versioning>
 </metadata>
+== org.chromium.net cronet-api (google maven) ==
+      <version>73.3683.76</version>
+      <version>74.3729.136</version>
+      <version>75.3770.101</version>
+      <version>76.3809.111</version>
+      <version>92.4515.131</version>
+      <version>94.4606.61</version>
+      <version>95.4638.50</version>
+      <version>98.4758.87</version>
+      <version>98.4758.101</version>
+      <version>101.4951.41</version>
+      <version>102.5005.125</version>
+      <version>105.5195.68</version>
+      <version>106.5249.126</version>
+      <version>108.5359.79</version>
+      <version>113.5672.61</version>
+      <version>119.6045.31</version>
+      <version>141.7340.3</version>
+      <version>143.7445.0</version>
+      <version>500.0.1</version>
+      <version>500.0.2</version>
+      <version>500.1.0</version>
+    </versions>
+    <lastUpdated>20261001092658</lastUpdated>
+  </versioning>
+</metadata>
+== org.chromium.net cronet-bundled (google maven) ==
+<?xml version='1.0' encoding='UTF-8'?>
+<metadata>
+  <groupId>org.chromium.net</groupId>
+  <artifactId>cronet-bundled</artifactId>
+  <versioning>
+    <latest>500.1.0</latest>
+    <release>500.1.0</release>
+    <versions>
+      <version>500.0.1</version>
+      <version>500.0.2</version>
+      <version>500.1.0</version>
+    </versions>
+    <lastUpdated>20261001092658</lastUpdated>
+  </versioning>
+</metadata>
 ```
 
 ## Benchmark results
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1518 workers=1
-parallelMs=323 workers=4 probeWindow=1048576
-speedup=4.70x
+serialMs=1515 workers=1
+parallelMs=326 workers=4 probeWindow=1048576
+speedup=4.65x
 ```
 
 ## Buffer benchmark (§10)
@@ -182,12 +224,12 @@ speedup=4.70x
 # path: chunk copy + SHA-256 update (per buffer fill)
 # runner: GitHub Actions (noisy — indicative)
 size_kB	MiB_per_s
-16	1926.6
-32	1890.5
-64	1841.3
-128	1900.5
-256	1896.3
-512	1889.8
-chosen=64kB (1841.3 MiB/s)
-best=16kB (1926.6 MiB/s)
+16	1756.5
+32	1763.1
+64	1760.2
+128	1761.6
+256	1759.4
+512	1759.1
+chosen=64kB (1760.2 MiB/s)
+best=32kB (1763.1 MiB/s)
 ```
