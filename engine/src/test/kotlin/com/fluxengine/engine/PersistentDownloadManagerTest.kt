@@ -229,8 +229,10 @@ class PersistentDownloadManagerTest {
         val rec = awaitRecord(id) { it.state == FluxState.COMPLETED }
         val codes = dispatcher.responseCodes()
         val context =
-            "state=${mid.state} midRetry=${mid.retryCount} finalRetry=${rec.retryCount} " +
-                "nextRetryAtMs=${rec.nextRetryAtMs} codes=$codes requests=${server.requestCount}"
+            "midGen=${mid.generation} midState=${mid.state} midRetry=${mid.retryCount} " +
+                "midNext=${mid.nextRetryAtMs} finalGen=${rec.generation} " +
+                "finalRetry=${rec.retryCount} nextRetryAtMs=${rec.nextRetryAtMs} " +
+                "err=${rec.errorMessage} codes=$codes requests=${server.requestCount}"
         assertEquals("first response must be the injected 503 ($context)",
             503, codes.firstOrNull())
         assertTrue(

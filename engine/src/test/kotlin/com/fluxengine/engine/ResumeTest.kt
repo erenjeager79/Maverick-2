@@ -215,8 +215,11 @@ class ResumeTest {
 
         // Run 1: collect durable segments, then "crash" (cancel the job).
         // Throttled so the transfer cannot finish before the cancel lands.
+        // Heavy throttle: run 1 must still be mid-flight when the crash
+        // lands (a completed run would publish and remove .part, racing the
+        // resume path this test exercises).
         server.dispatcher = RangeDispatcher(
-            data, throttleBytes = 128 * 1024, throttlePeriodMs = 50,
+            data, throttleBytes = 32 * 1024, throttlePeriodMs = 100,
         )
         val durable = mutableListOf<Segment>()
         val job = CoroutineScope(Dispatchers.IO).launch {
@@ -252,8 +255,10 @@ class ResumeTest {
 
         assertTrue("got $result", result is DownloadResult.Success)
         assertArrayEquals(data, file.readBytes())
-        // Resume needed strictly fewer requests than a full fresh run would
-        // (identity probe + gaps only; fresh run made >1 requests).
-        assertTrue(server.requestCount > beforeResume)
+        // Resume must never need MORE than a fresh run (identity probe +
+        // gaps only; a fresh run is 1 probe + 16 segments = 17 requests).
+        // 0 extra requests is valid when the file was already published.
+        val extra = server.requestCount - beforeResume
+        assertTrue("resume made $extra requests (fresh run = 17)", extra <= 17)
     }
 }

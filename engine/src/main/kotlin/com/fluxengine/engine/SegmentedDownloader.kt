@@ -312,6 +312,33 @@ class SegmentedDownloader(
         // Everything durable already: verify + publish without any network.
         if (gaps.isEmpty()) {
             if (!partFile.exists() || partFile.length() != total) {
+                // The process may have died between rename and the record
+                // update (§11): the published destination already holds the
+                // verified bytes — accept it instead of failing a download
+                // that actually finished.
+                if (!partFile.exists() && destination.exists() &&
+                    destination.length() == total
+                ) {
+                    val metadata = resumeMetadata(spec, resume, startedAt, acceptRanges = true)
+                    onHeaders(metadata)
+                    onProgress(DownloadProgress(total, total, 0L))
+                    val sha = hashFile(destination)
+                    val endNs = System.nanoTime()
+                    val ms = { ns: Long -> ns / 1_000_000 }
+                    return@withContext DownloadResult.Success(
+                        file = destination,
+                        sha256 = sha,
+                        bytesDownloaded = total,
+                        totalBytes = total,
+                        elapsedMs = ms(endNs - startedAt),
+                        metadata = metadata,
+                        timings = TransferTimings(
+                            headersMs = 0L, firstByteMs = 0L, transferMs = 0L,
+                            verifyMs = ms(endNs - startedAt), publishMs = 0L,
+                            totalMs = ms(endNs - startedAt),
+                        ),
+                    )
+                }
                 partFile.delete()
                 return@withContext DownloadResult.Failed(
                     null, "Durable ranges claim full coverage but .part is missing/short"
@@ -512,6 +539,21 @@ class SegmentedDownloader(
         )
     }
 
+    /** Sequential SHA-256 of a file (cancellation-aware). */
+    private suspend fun hashFile(file: File): String = withContext(Dispatchers.IO) {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().use { input ->
+            val buffer = ByteArray(SingleStreamDownloader.BUFFER_SIZE)
+            while (true) {
+                currentCoroutineContext().ensureActive()
+                val n = input.read(buffer)
+                if (n == -1) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        digest.digest().joinToString("") { "%02x".format(it) }
+    }
+
     /** On-disk coverage → fsync → sequential SHA-256 → rename (§01/§10). */
     private suspend fun verifyAndPublish(
         partFile: File,
@@ -535,17 +577,7 @@ class SegmentedDownloader(
 
         val verifyStart = System.nanoTime()
         RandomAccessFile(partFile, "rw").use { it.fd.sync() } // durability (§10)
-        val digest = MessageDigest.getInstance("SHA-256")
-        partFile.inputStream().use { input ->
-            val buffer = ByteArray(SingleStreamDownloader.BUFFER_SIZE)
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                val n = input.read(buffer)
-                if (n == -1) break
-                digest.update(buffer, 0, n)
-            }
-        }
-        val sha256 = digest.digest().joinToString("") { "%02x".format(it) }
+        val sha256 = hashFile(partFile)
         val expected = spec.expectedSha256
         if (expected != null && !expected.equals(sha256, ignoreCase = true)) {
             partFile.delete()
