@@ -1,50 +1,72 @@
-# CI Report — 7636b9d0
+# CI Report — 63b62e1f
 
-**Status:** `SUCCESS`
+**Status:** `BUILD_FAILURE`
 
 ## Engine unit tests (JUnit XML)
 ```
-tests=123 failures=0 errors=0 skipped=0
+tests=139 failures=2 errors=0 skipped=0
+failed:
+  - com.fluxengine.engine.CronetBodyStreamTest#read returns -1 after end
+  - com.fluxengine.engine.CronetBodyStreamTest#multi-thread producer consumer preserves byte stream
 ```
 
 ## APK
-- `app/build/outputs/apk/debug/app-debug.apk` (15203985 bytes)
-- SHA-256: `bf956229f6312e5ebd23ac503abfc6ab52b0b566b5e515c861ee64831f9de96f`
+- (no APK produced)
 
 ## lint.log — root error
 ```
-w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:143:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:79:31 Assignment type mismatch: actual type is 'Boolean', but 'Int' was expected.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:80:21 Operator '==' cannot be applied to 'Boolean' and 'Int'.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:250:14 Unresolved reference 'setRequestHeaders' on receiver of type 'UrlRequest.Builder'.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:253:35 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:283:16 'Class' is prohibited here.
 
 ```
 
 ## build.log — root error
 ```
-> Task :app:extractDeepLinksDebug UP-TO-DATE
-> Task :app:processDebugMainManifest UP-TO-DATE
-> Task :app:processDebugManifest UP-TO-DATE
-> Task :app:processDebugManifestForPackage UP-TO-DATE
-> Task :app:processDebugResources UP-TO-DATE
-> Task :app:mergeLibDexDebug
-> Task :app:dexBuilderDebug
-> Task :app:mergeDebugJniLibFolders
-> Task :app:mergeProjectDexDebug
-> Task :app:mergeDebugNativeLibs
-> Task :app:validateSigningDebug
-> Task :app:writeDebugAppMetadata
-> Task :app:writeDebugSigningConfigVersions
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:79:31 Assignment type mismatch: actual type is 'Boolean', but 'Int' was expected.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:80:21 Operator '==' cannot be applied to 'Boolean' and 'Int'.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:250:14 Unresolved reference 'setRequestHeaders' on receiver of type 'UrlRequest.Builder'.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:253:35 Cannot infer type for type parameter 'R'. Specify it explicitly.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:283:16 'Class' is prohibited here.
 
-> Task :app:stripDebugDebugSymbols
-Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
+```
 
-> Task :app:packageDebug
-> Task :app:createDebugApkListingFileRedirect
-> Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797744816168.json
+## test.log — root error
+```
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/HttpTransport.kt:40:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/HttpTransport.kt:41:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:54:27 The corresponding parameter in the supertype 'DownloadStore' is named 'segments'. This may cause problems when calling this function with named arguments.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:73:9 Expression is unused.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/OkHttpTransport.kt:139:17 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:246:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:450:49 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DownloadResult.Failed'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:664:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:665:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/BufferBenchmarkTest.kt:70:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/HttpTransportContractTest.kt:49:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/HttpTransportContractTest.kt:140:13 Unused return value of 'runCatching'.
 
-BUILD SUCCESSFUL in 46s
-39 actionable tasks: 19 executed, 20 up-to-date
-Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
+```
 
+## Test failure details
+```
+CronetBodyStreamTest > read returns -1 after end FAILED
+    java.io.IOException: read timed out after 30000ms
+        at com.fluxengine.engine.CronetBodyStream.read(CronetBodyStream.kt:99)
+        at com.fluxengine.engine.CronetBodyStream.read(CronetBodyStream.kt:82)
+        at com.fluxengine.engine.CronetBodyStreamTest.read returns -1 after end(CronetBodyStreamTest.kt:41)
+---
+CronetBodyStreamTest > multi-thread producer consumer preserves byte stream FAILED
+    array lengths differed, expected.length=199400 actual.length=247256; arrays first differed at element [199400]; expected:<end of array> but was:<0>
+        at app//org.junit.internal.ComparisonCriteria.arrayEquals(ComparisonCriteria.java:89)
+        at app//org.junit.internal.ComparisonCriteria.arrayEquals(ComparisonCriteria.java:28)
+        at app//org.junit.Assert.internalArrayEquals(Assert.java:534)
+        at app//org.junit.Assert.assertArrayEquals(Assert.java:343)
+        at app//org.junit.Assert.assertArrayEquals(Assert.java:354)
+        at app//com.fluxengine.engine.CronetBodyStreamTest.multi-thread producer consumer preserves byte stream(CronetBodyStreamTest.kt:151)
+---
 ```
 
 ## Dependency probe (official maven metadata)
@@ -213,9 +235,9 @@ curl: (22) The requested URL returned error: 404
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1515 workers=1
-parallelMs=326 workers=4 probeWindow=1048576
-speedup=4.65x
+serialMs=1519 workers=1
+parallelMs=366 workers=4 probeWindow=1048576
+speedup=4.15x
 ```
 
 ## Buffer benchmark (§10)
@@ -224,12 +246,12 @@ speedup=4.65x
 # path: chunk copy + SHA-256 update (per buffer fill)
 # runner: GitHub Actions (noisy — indicative)
 size_kB	MiB_per_s
-16	1756.5
-32	1763.1
-64	1760.2
-128	1761.6
-256	1759.4
-512	1759.1
-chosen=64kB (1760.2 MiB/s)
-best=32kB (1763.1 MiB/s)
+16	1259.7
+32	1270.1
+64	1259.8
+128	1263.9
+256	1251.1
+512	1240.3
+chosen=64kB (1259.8 MiB/s)
+best=32kB (1270.1 MiB/s)
 ```
