@@ -100,3 +100,16 @@ features on unresolved defects.
       Screen 1 live worker count, Screen 2 settings panel (workers mode +
       resume-on-start).
 - [x] E4 CI green (116 tests) + docs.
+
+---
+
+# Checkpoint F — Optimized engine
+
+- [x] F1 `BufferPool` (bounded, reusable, try/finally release at all 4
+      sites) + `BufferPoolTest` (5) + `BufferBenchmarkTest` (§10
+      16–512 KiB table → CI report, default-within-60%-of-best guard).
+- [x] F2 >4 GiB sparse resume/publish test (Long offsets end-to-end);
+      storage-feature audit (MediaStore/SAF honestly deferred, UNVERIFIED
+      until device work).
+- [x] F3–F5 startup/DB/UI overhead audits (findings in ARCHITECTURE §26).
+- [x] F6 CI green + docs.

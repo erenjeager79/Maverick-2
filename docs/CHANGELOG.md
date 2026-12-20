@@ -100,3 +100,13 @@
 - Green: run `50567015636` (`e893e93`) — 116/116, lint ✓, APK
   15,203,985 B, SHA-256
   `2cfa30224be532519e889c94fc6edb78e8383506124018eaf72850bba5e59210`.
+
+### [Unreleased] — Checkpoint F (optimized engine)
+
+#### Added
+- Engine: `BufferPool` (§10 bounded reusable buffers) wired into worker
+  loops, probe writer, hash re-read and single-stream fallback;
+  `BufferBenchmarkTest` (16–512 KiB table published to CI report);
+  >4 GiB sparse resume/publish test.
+- Tests: `BufferPoolTest`, flake fix (synchronized report list in
+  ResumeTest).

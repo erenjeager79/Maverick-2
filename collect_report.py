@@ -159,6 +159,19 @@ def main() -> None:
             print(f.read().strip())
         print("```")
 
+    # §10 buffer benchmark (BufferBenchmarkTest) — cwd of the test JVM may
+    # be the module or the repo root, so probe both.
+    for cand in ("engine/buffer-bench.log", "buffer-bench.log",
+                 "engine/build/buffer-bench.log"):
+        if os.path.exists(cand):
+            print()
+            print("## Buffer benchmark (§10)")
+            print("```")
+            with open(cand) as f:
+                print(f.read().strip())
+            print("```")
+            break
+
 
 if __name__ == "__main__":
     main()

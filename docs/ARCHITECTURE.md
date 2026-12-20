@@ -252,3 +252,55 @@ class TransportResponse : Closeable  // code/message/headers/body/finalUrl/redir
 - Adaptive-vs-fixed benchmark numbers: deferred to the controlled
   benchmark suite (F/I, §20) — CI runners are too noisy to publish
   throughput claims from.
+
+---
+
+# Checkpoint F: optimized engine (§10)
+
+### F1 — bounded reusable buffers
+
+- `BufferPool` (engine): fixed size, lazy allocation up to a hard
+  capacity, borrow/giveBack with loud failure on exhaustion — sized
+  maxWorkers(16) + probe + hash headroom (18 × 64 KiB ≈ 1.1 MiB worst
+  case, far less allocated in practice).
+- Wired with try/finally at every use: worker loops (one buffer per
+  worker lifetime), probe writer, SHA-256 re-read, single-stream
+  fallback — released on success, failure and cancellation (§10).
+- Buffer benchmark (§10): `BufferBenchmarkTest` measures 16/32/64/128/
+  256/512 KiB over the real hot path (chunk copy + SHA-256), median of
+  5 × 64 MiB samples, publishes the table to the CI report
+  (`Buffer benchmark (§10)` section) and asserts the chosen default
+  stays within 60% of the measured best (robust to runner noise).
+  Configuration remains 64 KiB unless the measured table says otherwise.
+- `BufferPoolTest`: reuse, hard capacity, foreign-buffer rejection,
+  full-download release on success AND failure paths.
+
+### F2 — storage & large files
+
+- `file larger than 4 GiB resumes and publishes from durable ranges`:
+  sparse 4 GiB + 123 B `.part`, full durable coverage → zero-network
+  verify → SHA-256 → rename. Proves Long offsets end-to-end without
+  writing 4 GiB in CI. Timeout 180 s.
+- Existing (D): StatFs 64 MB floor, `.part`+rename (no full-file
+  duplication), positional `FileChannel` writes, safe temp cleanup on
+  cancel (`cleanupPartial`), filename conflict resolution
+  (`DestinationResolver` base (1).ext).
+- NOT implemented yet (honest): MediaStore Downloads export, SAF custom
+  folders, interrupted-export resume of a partially copied export,
+  permission-loss handling — all require a device/emulator; labeled
+  UNVERIFIED until checkpoint I device work.
+
+### F3–F5 — startup / database / UI overhead (audit)
+
+- Startup: `FluxApp.onCreate` is allocation-light — Room builds lazily
+  (first actual query runs on IO inside `recoverAll`), settings/DataStore
+  open async, network callback registration is cheap. No work on the
+  main thread beyond object construction.
+- Database: tables are tiny (downloads ≤ hundreds of rows, segments ≤ 64
+  per download); queries are PK lookups or `ORDER BY id` — Room's
+  default PK index covers them. Adding a `downloadId` index would cost a
+  schema version bump for a sub-microsecond scan: **skipped with
+  measurement-based reasoning**, revisited only if row counts grow.
+- UI: one immutable `DownloadUiState` per snapshot, progress throttled
+  to ≤5 Hz by the engine (200 ms), single active card — recomposition
+  cost is negligible. No continuous clipboard monitoring (§15).

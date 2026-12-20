@@ -110,8 +110,17 @@ class SegmentedDownloader(
 
     private class WorkItem(val segment: Segment, val retries: Int = 0)
 
-    private val singleStream =
+    internal val singleStream =
         SingleStreamDownloader(transport = transport, progressIntervalMs = progressIntervalMs)
+
+    /**
+     * §10 bounded reusable buffers: max workers (16) + probe + hash headroom.
+     * One buffer per concurrent user; borrowed with try/finally everywhere.
+     */
+    internal val buffers = BufferPool(
+        bufferSize = SingleStreamDownloader.BUFFER_SIZE,
+        capacity = 18,
+    )
 
     suspend fun download(
         spec: DownloadSpec,
@@ -264,11 +273,11 @@ class SegmentedDownloader(
         // ---- Write the probe window (sequential, offset 0) ----
         var probeBytes = 0L
         var probeFirstByteAt = 0L
+        val buffer = buffers.borrow()
         try {
             response.body.use { input ->
                 FileOutputStream(partFile).use { fos ->
                     val channel = fos.channel
-                    val buffer = ByteArray(SingleStreamDownloader.BUFFER_SIZE)
                     while (probeBytes < probeBytesExpected) {
                         currentCoroutineContext().ensureActive()
                         val want = minOf(
@@ -288,6 +297,7 @@ class SegmentedDownloader(
                 }
             }
         } finally {
+            buffers.giveBack(buffer)
             response.close()
         }
 
@@ -679,14 +689,18 @@ class SegmentedDownloader(
     /** Sequential SHA-256 of a file (cancellation-aware). */
     private suspend fun hashFile(file: File): String = withContext(Dispatchers.IO) {
         val digest = MessageDigest.getInstance("SHA-256")
-        file.inputStream().use { input ->
-            val buffer = ByteArray(SingleStreamDownloader.BUFFER_SIZE)
-            while (true) {
-                currentCoroutineContext().ensureActive()
-                val n = input.read(buffer)
-                if (n == -1) break
-                digest.update(buffer, 0, n)
+        val buffer = buffers.borrow()
+        try {
+            file.inputStream().use { input ->
+                while (true) {
+                    currentCoroutineContext().ensureActive()
+                    val n = input.read(buffer)
+                    if (n == -1) break
+                    digest.update(buffer, 0, n)
+                }
             }
+        } finally {
+            buffers.giveBack(buffer)
         }
         digest.digest().joinToString("") { "%02x".format(it) }
     }
@@ -786,6 +800,9 @@ class SegmentedDownloader(
         throttleEvents: AtomicInteger,
         storageNanos: AtomicLong,
     ) {
+        // §10 one reusable buffer for this worker's whole lifetime.
+        val buffer = buffers.borrow()
+        try {
         while (true) {
             if (abortReason.get() != null) return
             // §09 safe rebalancing: an over-provisioned worker steps out at
@@ -820,7 +837,6 @@ class SegmentedDownloader(
                                 abortReason.set("range-mismatch")
                                 return
                             }
-                            val buffer = ByteArray(SingleStreamDownloader.BUFFER_SIZE)
                             // Never read past the promised segment end (§08).
                             while (committed < seg.length) {
                                 if (abortReason.get() != null) return
@@ -898,6 +914,9 @@ class SegmentedDownloader(
                 retry = true
             }
             if (retry) continue
+        }
+        } finally {
+            buffers.giveBack(buffer)
         }
     }
 

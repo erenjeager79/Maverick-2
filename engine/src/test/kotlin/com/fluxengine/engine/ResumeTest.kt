@@ -183,28 +183,60 @@ class ResumeTest {
         assertFalse(file.exists())
     }
 
+    @Test(timeout = 180_000)
+    fun `file larger than 4 GiB resumes and publishes from durable ranges`() = runBlocking {
+        // §10: >4 GB files where supported — Long offsets end-to-end. The
+        // .part is a sparse file of zeros (no real4 GB write in CI); the
+        // gaps-empty path must verify, hash and publish it unchanged.
+        val total = 4L * 1024 * 1024 * 1024 + 123
+        val file = dest("huge-sparse.bin")
+        val part = java.io.File(file.parentFile, file.name + ".part")
+        java.io.RandomAccessFile(part, "rw").use { it.setLength(total) }
+        assertEquals("sparse part seeded", total, part.length())
+
+        val result = SegmentedDownloader(workers = 2).download(
+            DownloadSpec(url = server.url("/never-requested.bin").toString(), destination = file),
+            resume = ResumeState(
+                totalBytes = total,
+                etag = "\"v1\"", lastModified = null,
+                doneSegments = listOf(Segment(0L, total)),
+            ),
+        )
+
+        assertTrue("got $result", result is DownloadResult.Success)
+        assertFalse("part must be gone after publish", part.exists())
+        assertEquals("published length", total, file.length())
+        // Sparse zeros: spot-check both ends survived the round trip.
+        java.io.RandomAccessFile(file, "r").use { r ->
+            r.seek(0); assertEquals(0, r.read())
+            r.seek(total - 1); assertEquals(0, r.read())
+        }
+    }
+
     @Test
     fun `onSegmentDone fires for probe and every worker segment exactly once`() = runBlocking {
         val data = payload(3 * 1024 * 1024, seed = 61)
         server.dispatcher = RangeDispatcher(data)
         val file = dest("segments.bin")
+        // Workers report concurrently — the list must be synchronized or
+        // ArrayList.add races silently lose reports (flaky coverage holes).
         val reported = mutableListOf<Segment>()
 
         val result = SegmentedDownloader(workers = 4).download(
             DownloadSpec(url = server.url("/f.bin").toString(), destination = file),
-            onSegmentDone = { reported.add(it) },
+            onSegmentDone = { seg -> synchronized(reported) { reported.add(seg) } },
         )
 
         assertTrue("got $result", result is DownloadResult.Success)
         // Reported segments are disjoint and cover [0, total) exactly.
-        val sorted = reported.sortedBy { it.start }
+        val sorted = synchronized(reported) { reported.toList() }.sortedBy { it.start }
         var cursor = 0L
         for (s in sorted) {
             assertEquals("contiguous coverage", cursor, s.start)
             cursor = s.endExclusive
         }
         assertEquals("full coverage", data.size.toLong(), cursor)
-        assertEquals("no duplicates", reported.size, sorted.toSet().size)
+        assertEquals("no duplicates", sorted.size, sorted.toSet().size)
     }
 
     @Test

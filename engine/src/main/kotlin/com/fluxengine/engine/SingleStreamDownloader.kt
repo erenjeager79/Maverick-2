@@ -39,6 +39,8 @@ class SingleStreamDownloader(
     /** Progress emission throttle; the UI does not need more than ~5 Hz. */
     private val progressIntervalMs: Long = 200L,
 ) {
+    /** §10 reusable transfer buffer (one at a time in this downloader). */
+    internal val buffers = BufferPool(bufferSize = BUFFER_SIZE, capacity = 2)
 
     companion object {
         /** 64 KiB — candidates 16–512 KiB are benchmarked in Checkpoint F (§10). */
@@ -135,6 +137,7 @@ class SingleStreamDownloader(
             )
         }
 
+        val buffer = buffers.borrow()
         try {
             // Opened outside this block; cancel-on-job-end already registered
             // by the transport (or by the segmented probe for preopened).
@@ -186,7 +189,6 @@ class SingleStreamDownloader(
             response.body.use { input ->
                 FileOutputStream(partFile).use { fos ->
                     val channel = fos.channel
-                    val buffer = ByteArray(BUFFER_SIZE)
                     var firstChunk = true
                     while (true) {
                         currentCoroutineContext().ensureActive()
@@ -295,6 +297,7 @@ class SingleStreamDownloader(
                 ),
             )
         } finally {
+            buffers.giveBack(buffer)
             response.close()
         }
     }

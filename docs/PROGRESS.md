@@ -110,3 +110,12 @@
 - §09 partial (honest): CPU/memory/thermal + per-worker idle telemetry
   not instrumented; adaptive-vs-fixed throughput claims deferred to the
   controlled benchmark suite (no numbers fabricated).
+
+### 2026-12-19 — Checkpoint F (optimized engine) — iteration
+- Fixed a flaky test (not an engine bug): `onSegmentDone` test mutated a
+  raw `mutableListOf` from 4 worker threads — lost `ArrayList.add` reads
+  as phantom coverage holes; list is now synchronized (both flake
+  variants explained).
+- F1 buffer pool + benchmark, F2 >4 GiB test, F3–F5 audits implemented.
+- Status: IN ITERATION (§25) — green run id + APK/SHA to be recorded
+  when collected.
