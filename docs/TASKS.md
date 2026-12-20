@@ -84,3 +84,19 @@ features on unresolved defects.
 - [x] D5 CI green — run `50562684837` (`cbc6156`): 97/97, lint ✓,
       APK 15,171,217 B, SHA-256
       `7d49860160b6a6db7d9269d6ab646402df41a182a276ac5ec7be1cb70c546bf0`.
+
+---
+
+# Checkpoint E — Adaptive engine
+
+- [x] E1 `AdaptiveController`: rolling windows, EMA, trial hysteresis,
+      throttle/storage backoff, cooldowns, small-download guard,
+      slow-tail convergence + 14 deterministic tests.
+- [x] E2 dynamic pool: segment-boundary gating, window monitor, live
+      target, throttle/storage measurement; fixed path unchanged; 5 tests
+      (throttled completion, backpressure reduction, fixed-mode no-op,
+      mode switching, adaptive resume).
+- [x] E3 app wiring: DataStore workers_mode → configureWorkers (AUTO/N),
+      Screen 1 live worker count, Screen 2 settings panel (workers mode +
+      resume-on-start).
+- [x] E4 CI green (116 tests) + docs.

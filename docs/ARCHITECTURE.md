@@ -195,3 +195,60 @@ class TransportResponse : Closeable  // code/message/headers/body/finalUrl/redir
   when identity cannot be established).
 - Expired-URL replacement is MANUAL in D (user pastes a fresh URL;
   automated refresh tracked as a known issue).
+
+---
+
+# Checkpoint E: adaptive engine (§09)
+
+### E1 — AdaptiveController (pure, JVM-tested)
+
+- Inputs: per-window `WindowStats` (useful bytes, elapsed, remaining,
+  active workers, throttle events, storage-busy ms). Output: `Hold` or
+  `SetWorkers(n, reason)`.
+- Conservative initialization (default 2), EMA smoothing, **trial-based
+  hysteresis**: +1 worker at a time must prove ≥ +12% useful throughput
+  within 3 windows or it reverts (−5% reverts immediately).
+- Automatic backoff: server throttle (429/503/Retry-After) and storage
+  bottleneck (writes > 40% of the window) reduce the target immediately.
+- Cooldowns between changes; small downloads (< 8 MiB remaining) never
+  experiment; the slow tail (< 512 KiB) converges to the minimum count.
+- Bounds always enforced: 1..16 (§09 modes).
+
+### E2 — dynamic pool inside SegmentedDownloader
+
+- Segment-boundary safe rebalancing: workers gate themselves with
+  `slot < target` **before claiming** the next segment — an in-flight
+  segment is never lost; the monitor relaunches freed slots on growth.
+- The monitor samples windows (default 1 s, injectable for tests), feeds
+  the controller and applies `SetWorkers` (grow immediately; shrink by
+  the gate). Throttle events and storage-write time are measured in the
+  worker loop.
+- Fixed mode (no controller) keeps the exact pre-E code path: no
+  monitor, no gating, same planning granularity.
+- Adaptive planning uses `maxWorkers * SEGMENTS_PER_WORKER` ranges so
+  mid-run growth always has work to claim (resume: per gap).
+
+### E3 — app wiring (§09/§15)
+
+- `FluxApp` collects the DataStore `workers_mode` and calls
+  `configureWorkers`: `AUTO` → AdaptiveController, `N` → fixed N
+  (clamped 1..16). Changes apply from the next run of each transfer.
+- Screen 1 shows the live worker target (`workers N`, refreshed twice a
+  second while active). Screen 2 (settings gear): workers-mode chips
+  (AUTO/1/2/4/8/16) + resume-on-start switch — both backed by DataStore.
+  Remaining Screen 2 items (destination, limits, Wi-Fi-only, learning)
+  arrive with their checkpoints (F/H) — honest partial UI.
+
+### Decisions (E)
+
+- Trials (+1 with proof) instead of greedy scaling: §09 requires
+  increases only when useful throughput *improves*.
+- Backoff decisions bypass trials and cooldowns (backpressure must act
+  immediately); trials are dropped when a throttle window arrives.
+- Worker idle time / per-worker throughput / CPU / memory / thermal are
+  NOT yet instrumented (§09 partial — JVM tests have no thermal/CPU
+  signals; Android-side sensors deferred, labeled UNVERIFIED until a
+  device benchmark exists).
+- Adaptive-vs-fixed benchmark numbers: deferred to the controlled
+  benchmark suite (F/I, §20) — CI runners are too noisy to publish
+  throughput claims from.

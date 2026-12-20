@@ -83,3 +83,20 @@
 - Green: run `50562684837` (`cbc6156`) — 97/97, lint ✓, APK
   15,171,217 B, SHA-256
   `7d49860160b6a6db7d9269d6ab646402df41a182a276ac5ec7be1cb70c546bf0`.
+
+### [Unreleased] — Checkpoint E (adaptive engine)
+
+#### Added
+- Engine: `AdaptiveController` (§09 — trials with hysteresis, EMA,
+  throttle/storage backoff, cooldowns, small-download guard, slow-tail),
+  dynamic worker pool with segment-boundary rebalancing, window monitor,
+  throttle/storage telemetry, `configureWorkers(AUTO|N)`.
+- App: workers-mode wiring from DataStore, Screen 1 live worker count,
+  Screen 2 settings panel (workers mode + resume-on-start).
+
+#### Fixed
+- Workers no longer exit after a bounded requeue (pool could drain to
+  zero with work still queued → premature "Incomplete coverage").
+- Green: run `50567015636` (`e893e93`) — 116/116, lint ✓, APK
+  15,203,985 B, SHA-256
+  `2cfa30224be532519e889c94fc6edb78e8383506124018eaf72850bba5e59210`.

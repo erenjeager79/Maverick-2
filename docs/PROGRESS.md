@@ -96,3 +96,17 @@
 - **Status: CHECKPOINT D GREEN — run `50562684837` / `cbc6156`,
   97/97 tests, lint pass, APK 15,171,217 B, SHA-256
   `7d49860160b6a6db7d9269d6ab646402df41a182a276ac5ec7be1cb70c546bf0`**.
+
+### 2026-12-19 — Checkpoint E (adaptive engine) — GREEN
+- E1–E3 implemented (ARCHITECTURE §25): AdaptiveController, dynamic
+  segment-boundary-rebalanced pool, AUTO mode wiring + settings UI.
+- CI defects fixed on the way: E1 clamp-vs-require (#17b); material-icons
+  not on classpath → TextButton (#18); **workers exiting after a bounded
+  requeue could drain the pool to zero → worker keeps looping** (real D-era
+  bug exposed by the backpressure test).
+- **Status: CHECKPOINT E GREEN — run `50567015636` / `e893e93`,
+  116/116 tests, lint ✓, APK 15,203,985 B, SHA-256
+  `2cfa30224be532519e889c94fc6edb78e8383506124018eaf72850bba5e59210`.**
+- §09 partial (honest): CPU/memory/thermal + per-worker idle telemetry
+  not instrumented; adaptive-vs-fixed throughput claims deferred to the
+  controlled benchmark suite (no numbers fabricated).
