@@ -221,26 +221,22 @@ class PersistentDownloadManagerTest {
             )
         )
 
-        // The injected fault must actually have been served first.
+        // Observe the full path; assert afterwards with complete context so a
+        // failure message carries every breadcrumb at once.
         val mid = awaitRecord(id) {
             it.state == FluxState.RETRY_WAIT || it.state == FluxState.COMPLETED
         }
-        assertEquals(
-            "first response must be the injected 503, got ${dispatcher.responseCodes()}",
-            503, dispatcher.responseCodes().firstOrNull(),
-        )
-        assertEquals(
-            "must pass through RETRY_WAIT with retryCount=1 (state=${mid.state})",
-            1, mid.retryCount,
-        )
-
         val rec = awaitRecord(id) { it.state == FluxState.COMPLETED }
+        val codes = dispatcher.responseCodes()
+        val context =
+            "state=${mid.state} midRetry=${mid.retryCount} finalRetry=${rec.retryCount} " +
+                "nextRetryAtMs=${rec.nextRetryAtMs} codes=$codes requests=${server.requestCount}"
+        assertEquals("first response must be the injected 503 ($context)",
+            503, codes.firstOrNull())
         assertTrue(
-            "handleFailure retry branch must have run " +
-                "(nextRetryAtMs=${rec.nextRetryAtMs}, codes=${dispatcher.responseCodes()})",
-            rec.nextRetryAtMs > 0,
+            "handleFailure retry branch must have run ($context)", rec.nextRetryAtMs > 0,
         )
-        assertEquals("one bounded retry consumed", 1, rec.retryCount)
+        assertEquals("one bounded retry consumed ($context)", 1, rec.retryCount)
         assertArrayEquals(data, file.readBytes())
         assertTrue(server.requestCount >= 2)
     }

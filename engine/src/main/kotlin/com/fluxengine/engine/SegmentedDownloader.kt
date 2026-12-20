@@ -688,7 +688,7 @@ class SegmentedDownloader(
                             delay(backoffSec.coerceAtMost(30) * 1000)
                             handleFailure(
                                 queue, seg, committed, item, abortReason,
-                                reason = "http-${resp.code}",
+                                bytesDone, reason = "http-${resp.code}",
                             )
                             return
                         }
@@ -706,7 +706,7 @@ class SegmentedDownloader(
                 // the uncommitted remainder (§08 safe work redistribution).
                 handleFailure(
                     queue, seg, committed, item, abortReason,
-                    reason = "io: ${e.message ?: e.javaClass.simpleName}",
+                    bytesDone, reason = "io: ${e.message ?: e.javaClass.simpleName}",
                 )
                 return
             }
@@ -714,8 +714,13 @@ class SegmentedDownloader(
     }
 
     /**
-     * Bounded retry: requeue the uncommitted remainder with retries+1, or
-     * abort the whole download when the budget is exhausted (§11 no storms).
+     * Bounded retry: requeue the **whole** segment with retries+1, or abort
+     * the whole download when the budget is exhausted (§11 no storms).
+     *
+     * Requeueing only the remainder would leave the already-written prefix
+     * unreportable — a permanent hole in the reported coverage (segments are
+     * only ever reported whole, after force). Partial bytes are re-fetched
+     * (idempotent overwrite of the same server range).
      */
     private fun handleFailure(
         queue: ConcurrentLinkedQueue<WorkItem>,
@@ -723,14 +728,14 @@ class SegmentedDownloader(
         committed: Long,
         item: WorkItem,
         abortReason: AtomicReference<String?>,
+        bytesDone: AtomicLong,
         reason: String,
     ) {
         if (item.retries + 1 >= MAX_SEGMENT_RETRIES) {
             abortReason.compareAndSet(null, "$reason (retries exhausted)")
             return
         }
-        if (committed < seg.length) {
-            queue.add(WorkItem(seg.progressed(committed), item.retries + 1))
-        }
+        if (committed > 0) bytesDone.addAndGet(-committed) // un-count partial
+        queue.add(WorkItem(seg, item.retries + 1))
     }
 }
