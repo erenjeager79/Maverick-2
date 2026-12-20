@@ -1,4 +1,4 @@
-# CI Report — 0d351382
+# CI Report — c33ff8c4
 
 **Status:** `SUCCESS`
 
@@ -9,7 +9,11 @@ tests=155 failures=0 errors=0 skipped=0
 
 ## APK
 - `app/build/outputs/apk/debug/app-debug.apk` (16153063 bytes)
-- SHA-256: `2223759991540677abdd869de9a4f240288af7c20903b1b719122ed96228670d`
+- SHA-256: `9321a0b388b14b3aa6920cbfeb250e94c508138b2949ab22fb8d067f95ef67aa`
+
+## Benchmark APK (§22/§25, non-debuggable)
+- `app/build/outputs/apk/benchmark/app-benchmark-unsigned.apk` (2564780 bytes)
+- SHA-256: `ad63f4192594522455b6a1ea4bdb6064e8d9f5d89321b0067d9553b59fd9f2a9`
 
 ## lint.log — root error
 ```
@@ -22,31 +26,10 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengi
 
 ## build.log — root error
 ```
-> Task :app:extractDeepLinksDebug UP-TO-DATE
-> Task :app:processDebugMainManifest UP-TO-DATE
-> Task :app:processDebugManifest UP-TO-DATE
-> Task :app:processDebugManifestForPackage UP-TO-DATE
-> Task :app:processDebugResources UP-TO-DATE
-> Task :app:mergeLibDexDebug
-> Task :app:dexBuilderDebug
-> Task :app:mergeDebugJniLibFolders
-> Task :app:mergeProjectDexDebug
-> Task :app:mergeDebugNativeLibs
-> Task :app:validateSigningDebug
-> Task :app:writeDebugAppMetadata
-> Task :app:writeDebugSigningConfigVersions
-
-> Task :app:stripDebugDebugSymbols
-Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
-
-> Task :app:packageDebug
-> Task :app:createDebugApkListingFileRedirect
-> Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797750916128.json
-
-BUILD SUCCESSFUL in 57s
-39 actionable tasks: 19 executed, 20 up-to-date
-Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
+w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:241:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:255:35 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:287:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:313:17 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 
 ```
 
@@ -237,9 +220,9 @@ curl: (22) The requested URL returned error: 404
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1545 workers=1
-parallelMs=373 workers=4 probeWindow=1048576
-speedup=4.14x
+serialMs=1512 workers=1
+parallelMs=367 workers=4 probeWindow=1048576
+speedup=4.12x
 ```
 
 ## Buffer benchmark (§10)
@@ -248,12 +231,12 @@ speedup=4.14x
 # path: chunk copy + SHA-256 update (per buffer fill)
 # runner: GitHub Actions (noisy — indicative)
 size_kB	MiB_per_s
-16	1319.0
-32	1314.6
-64	1325.2
-128	1338.8
-256	1313.5
-512	1330.6
-chosen=64kB (1325.2 MiB/s)
-best=128kB (1338.8 MiB/s)
+16	1444.8
+32	1437.9
+64	1441.9
+128	1434.6
+256	1429.8
+512	1412.0
+chosen=64kB (1441.9 MiB/s)
+best=16kB (1444.8 MiB/s)
 ```
