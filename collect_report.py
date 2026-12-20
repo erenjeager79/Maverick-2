@@ -39,6 +39,19 @@ def test_failure_details(log_path: str) -> str:
     return "\n".join(out[:120])
 
 
+def lint_error(path: str) -> str:
+    """Lint's own error format: 'path:line: Error: message [IssueId]'."""
+    try:
+        with open(path, encoding="utf-8", errors="replace") as f:
+            lines = f.readlines()
+    except OSError:
+        return "(no file)"
+    hits = [ln.rstrip() for ln in lines if ": Error: " in ln or ": error: " in ln]
+    if hits:
+        return "\n".join(hits[:20])
+    return gradle_error(path)
+
+
 def gradle_error(path: str) -> str:
     """Extract the root message: 'What went wrong' block or first 'e:' line.
     Raw stack-trace tails hide the actual cause (learned from CI run #2)."""
@@ -119,7 +132,7 @@ def main() -> None:
     print()
     print("## lint.log — root error")
     print("```")
-    print(gradle_error("lint.log"))
+    print(lint_error("lint.log"))
     print("```")
     print()
     print("## build.log — root error")
