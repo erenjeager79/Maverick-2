@@ -1,15 +1,17 @@
-# CI Report — bca064a1
+# CI Report — 6796f98e
 
-**Status:** `SUCCESS`
+**Status:** `TEST_FAILURE`
 
 ## Engine unit tests (JUnit XML)
 ```
-tests=97 failures=0 errors=0 skipped=0
+tests=111 failures=1 errors=0 skipped=0
+failed:
+  - com.fluxengine.engine.AdaptiveControllerTest#conservative initial count clamped to bounds
 ```
 
 ## APK
-- `app/build/outputs/apk/debug/app-debug.apk` (15171217 bytes)
-- SHA-256: `937bc259183f0230efb99625b37aaca5595da41fb4b710c4636183d67fe28b7e`
+- `app/build/outputs/apk/debug/app-debug.apk` (15187601 bytes)
+- SHA-256: `96dc6a3cbfccd2ae843a28e4d8e3764ff0828ca275e05c7cf201f674a9ec976c`
 
 ## lint.log — root error
 ```
@@ -39,12 +41,36 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797729492963.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797729905676.json
 
-BUILD SUCCESSFUL in 51s
+BUILD SUCCESSFUL in 1m 4s
 39 actionable tasks: 19 executed, 20 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
 
+```
+
+## test.log — root error
+```
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/HttpTransport.kt:40:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/HttpTransport.kt:41:9 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:54:27 The corresponding parameter in the supertype 'DownloadStore' is named 'segments'. This may cause problems when calling this function with named arguments.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:73:9 Expression is unused.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/OkHttpTransport.kt:139:17 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:195:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:397:49 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DownloadResult.Failed'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:524:13 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:525:13 Unused return value of 'runCatching'.
+
+```
+
+## Test failure details
+```
+AdaptiveControllerTest > conservative initial count clamped to bounds FAILED
+    java.lang.IllegalArgumentException: initialWorkers out of range
+        at com.fluxengine.engine.AdaptiveController.<init>(AdaptiveController.kt:47)
+        at com.fluxengine.engine.AdaptiveController.<init>(AdaptiveController.kt:22)
+        at com.fluxengine.engine.AdaptiveControllerTest.conservative initial count clamped to bounds(AdaptiveControllerTest.kt:32)
+---
 ```
 
 ## Dependency probe (official maven metadata)
@@ -149,7 +175,7 @@ Consider enabling configuration cache to speed up this build: https://docs.gradl
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1521 workers=1
-parallelMs=326 workers=4 probeWindow=1048576
-speedup=4.67x
+serialMs=1513 workers=1
+parallelMs=357 workers=4 probeWindow=1048576
+speedup=4.24x
 ```
