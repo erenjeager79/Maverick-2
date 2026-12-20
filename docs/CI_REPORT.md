@@ -1,4 +1,4 @@
-# CI Report — c33ff8c4
+# CI Report — 17aaeaf0
 
 **Status:** `SUCCESS`
 
@@ -9,11 +9,11 @@ tests=155 failures=0 errors=0 skipped=0
 
 ## APK
 - `app/build/outputs/apk/debug/app-debug.apk` (16153063 bytes)
-- SHA-256: `9321a0b388b14b3aa6920cbfeb250e94c508138b2949ab22fb8d067f95ef67aa`
+- SHA-256: `ddb36cfa4c9cd00a945edcd6d2f43e54986569864312f32d9fb857df403bfdb8`
 
 ## Benchmark APK (§22/§25, non-debuggable)
 - `app/build/outputs/apk/benchmark/app-benchmark-unsigned.apk` (2564780 bytes)
-- SHA-256: `ad63f4192594522455b6a1ea4bdb6064e8d9f5d89321b0067d9553b59fd9f2a9`
+- SHA-256: `2011d91ce911b6f64c1ce3a76b46c49a1f8bded6bc86e471b6ed88c917e16e71`
 
 ## lint.log — root error
 ```
@@ -220,9 +220,9 @@ curl: (22) The requested URL returned error: 404
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1512 workers=1
-parallelMs=367 workers=4 probeWindow=1048576
-speedup=4.12x
+serialMs=1513 workers=1
+parallelMs=359 workers=4 probeWindow=1048576
+speedup=4.21x
 ```
 
 ## Buffer benchmark (§10)
@@ -231,12 +231,12 @@ speedup=4.12x
 # path: chunk copy + SHA-256 update (per buffer fill)
 # runner: GitHub Actions (noisy — indicative)
 size_kB	MiB_per_s
-16	1444.8
-32	1437.9
-64	1441.9
-128	1434.6
-256	1429.8
-512	1412.0
-chosen=64kB (1441.9 MiB/s)
-best=16kB (1444.8 MiB/s)
+16	1456.8
+32	1454.9
+64	1458.4
+128	1451.8
+256	1453.8
+512	1427.2
+chosen=64kB (1458.4 MiB/s)
+best=64kB (1458.4 MiB/s)
 ```
