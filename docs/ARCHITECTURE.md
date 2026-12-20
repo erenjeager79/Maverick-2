@@ -352,3 +352,37 @@ class TransportResponse : Closeable  // code/message/headers/body/finalUrl/redir
   UNVERIFIED in CI — no emulator on GitHub runners, §25).
 - CronetTransport itself cannot load its native library on JVM — its
   policy core is the shared contract + the stream bridge tests above.
+
+---
+
+## Checkpoint H — Intelligent Engine (§12 FLUX LEARN)
+
+### Design
+- `LearningCore` (engine, pure JVM — no ML framework, no cloud): profiles
+  keyed by **hostname + size/network category + transport** — `ProfileKey`
+  rejects any hostname containing `/ ? &`, so signed URLs can never be
+  stored (§12, tested).
+- Remembered fields per §12: throughput EMA (+ per-worker EMAs), init
+  latency (only when measured), failure rate, range reliability,
+  observation/ignored counts, recommended workers/range, last-good
+  rollback targets, regression streak, first/last timestamps, confidence
+  and expiry (30 d, 10 d decay window).
+- Guardrails (each a unit test): failed/cancelled/corrupt, throttled,
+  <256 KiB, <1 s and unreliable-range samples are never learned;
+  recommendations need ≥3 observations and confidence ≥0.5; regression =
+  2 consecutive samples <70 % of EMA → rollback to last-good + confidence
+  reset (conservative re-exploration); expiry sweep drops stale profiles.
+- **Starting guidance**: `SegmentedDownloader.setLearningPrior()` feeds
+  the learned worker count into gap planning for AUTO-mode transfers —
+  the adaptive scheduler keeps governing live slots (guidance, not
+  override).
+- **Automatic transport selection (§H)**: `recommendTransport(host,…)`
+  switches only when both transports have confident samples and one is
+  ≥15 % faster; AUTO mode uses the aggregate `preferredTransport()`
+  (null → default behaviour: Cronet-if-available, OkHttp fallback).
+- Persistence: Room `perf_profiles` (v1→v2 additive migration),
+  `LearningRepository` loads at startup and saves after each recorded
+  completion.
+- Honest limits (§25): UI cannot observe server throttling or init
+  latency — those sample fields are passed as false/0 and therefore never
+  learned from; range-size guidance is learned only when measurable.

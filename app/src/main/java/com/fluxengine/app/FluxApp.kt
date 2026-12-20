@@ -49,6 +49,12 @@ class FluxApp : Application() {
     lateinit var downloader: SegmentedDownloader
         private set
 
+    /** §12 local learning core (pure JVM) + its Room-backed store. */
+    lateinit var learning: com.fluxengine.engine.LearningCore
+        private set
+    lateinit var learningRepo: com.fluxengine.app.settings.LearningRepository
+        private set
+
     /** Checkpoint G: lazily built Cronet transport (OkHttp stays fallback). */
     @Volatile
     private var cronetTransport: CronetTransport? = null
@@ -66,8 +72,16 @@ class FluxApp : Application() {
         super.onCreate()
         createNotificationChannel()
 
-        store = RoomDownloadStore(FluxDatabase.get(this))
+        val db = FluxDatabase.get(this)
+        store = RoomDownloadStore(db)
         settings = SettingsRepository(this)
+        learning = com.fluxengine.engine.LearningCore()
+        learningRepo = com.fluxengine.app.settings.LearningRepository(db, learning)
+        appScope.launch {
+            learningRepo.load().onFailure {
+                Log.w(TAG, "learning load failed (starting fresh)", it)
+            }
+        }
 
         downloader = SegmentedDownloader(workers = 4)
         manager = PersistentDownloadManager(
@@ -167,7 +181,13 @@ class FluxApp : Application() {
      * falls back to OkHttp, which remains a functional fallback.
      */
     private fun buildTransport(mode: String): HttpTransport = when (mode) {
-        "cronet", "auto" -> ensureCronet() ?: OkHttpTransport()
+        "cronet" -> ensureCronet() ?: OkHttpTransport()
+        "auto" -> when (learning.preferredTransport()) {
+            // Learned, confident preference wins (§H); otherwise Cronet
+            // when available, OkHttp as the ever-present fallback (§16).
+            "okhttp" -> OkHttpTransport()
+            else -> ensureCronet() ?: OkHttpTransport()
+        }
         else -> OkHttpTransport()
     }
 

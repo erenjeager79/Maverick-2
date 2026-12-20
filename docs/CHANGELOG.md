@@ -37,6 +37,17 @@
 
 ### [Unreleased]
 
+### Checkpoint H — Intelligent engine (§12 FLUX LEARN) — in progress
+- New: `LearningCore` (engine, pure JVM) — hostname-keyed profiles
+  (signed URLs structurally impossible), §12 guardrail filtering,
+  confidence/expiry, regression rollback, transport auto-selection
+  (+15% threshold), no ML framework.
+- New: Room `perf_profiles` (v1→v2 additive migration),
+  `LearningRepository`, one-shot completion hook with measured values
+  only, learned worker prior into AUTO gap planning, AUTO-mode learned
+  transport preference.
+- Tests: `LearningTest` (16).
+
 ### Checkpoint G — Dual transport (Cronet) — GREEN (run 50591340065)
 - New: `CronetTransport` (app module, spec §07/§16) — manual redirects
   identical to OkHttpTransport, streaming body via `CronetBodyStream`

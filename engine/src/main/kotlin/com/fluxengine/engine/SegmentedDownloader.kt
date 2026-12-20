@@ -137,6 +137,20 @@ class SegmentedDownloader(
         transport = newTransport
     }
 
+    /**
+     * Learned starting guidance (§12): recommended worker count for the
+     * next AUTO-mode transfer. Applied to gap planning only — the adaptive
+     * scheduler keeps governing live slots, so exploration stays
+     * conservative until its own windows confirm the guidance.
+     */
+    @Volatile
+    var learningPrior: Int? = null
+        private set
+
+    fun setLearningPrior(workers: Int?) {
+        learningPrior = workers?.coerceIn(1, 16)
+    }
+
     suspend fun download(
         spec: DownloadSpec,
         onProgress: suspend (DownloadProgress) -> Unit = {},
@@ -326,7 +340,8 @@ class SegmentedDownloader(
 
         // ---- Phase 2: parallel workers on [probeBytes, total) ----
         val queue = ConcurrentLinkedQueue<WorkItem>()
-        val plannedPool = adaptive?.maxWorkers ?: workers
+        val plannedPool =
+            if (adaptive != null) (learningPrior ?: adaptive!!.maxWorkers) else workers
         SegmentPlanner.plan(
             start = probeBytes, endExclusive = total,
             maxSegments = plannedPool * SEGMENTS_PER_WORKER,
@@ -466,7 +481,7 @@ class SegmentedDownloader(
         // Fixed mode keeps its historical planning granularity; adaptive
         // plans against the max pool so mid-run growth has ranges to claim.
         val perGap = if (adaptive != null) {
-            adaptive!!.maxWorkers * SEGMENTS_PER_WORKER
+            (learningPrior ?: adaptive!!.maxWorkers) * SEGMENTS_PER_WORKER
         } else {
             workers
         }

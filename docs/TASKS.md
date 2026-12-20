@@ -134,3 +134,12 @@ features on unresolved defects.
       `48c9f8ac72c801dc348353b48c9cb994e1f0bbc3b7bd105aa4a9b18c0906a44d`;
       HTTP/3 + on-device equivalence + benchmarks labelled UNVERIFIED
       (§25 device required).
+
+## Checkpoint H — Intelligent Engine (§12)
+
+- [x] H1 `LearningCore` (filtering, confidence, expiry, regression +
+      rollback, transport selection, no-URL keys) + `LearningTest` (16).
+- [x] H2 Room `perf_profiles` (v1→v2 migration) + `LearningRepository` +
+      completion hook (once per transfer, measured values only) +
+      `setLearningPrior` gap-planning guidance + AUTO transport consult.
+- [ ] H3 CI green + docs.

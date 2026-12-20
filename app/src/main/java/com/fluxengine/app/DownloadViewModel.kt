@@ -75,6 +75,12 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
     private val manager: com.fluxengine.engine.PersistentDownloadManager
         get() = (getApplication<Application>() as FluxApp).manager
 
+    /** §12 learning: frozen avg speed of the last active window. */
+    private var lastActiveAvgBps = 0L
+
+    /** Transition detection so a record is learned exactly once (§12). */
+    private var lastRecordState = FluxState.CREATED
+
     private val _ui = MutableStateFlow(DownloadUiState())
     val ui: StateFlow<DownloadUiState> = _ui.asStateFlow()
 
@@ -196,6 +202,7 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
             if (activeSec > 0.5) {
                 avgSpeed = (rec.bytesDownloaded / activeSec).toLong()
             }
+            if (avgSpeed > 0) lastActiveAvgBps = avgSpeed
             lastBytes = rec.bytesDownloaded
             lastAtMs = now
         } else if (rec.state != FluxState.DOWNLOADING && lastAtMs > 0) {
@@ -221,6 +228,74 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
                 errorMessage = rec.errorMessage,
                 etag = rec.etag,
             )
+        }
+
+        // §12 FLUX LEARN: record the finished transfer exactly once, from
+        // measured values only (never fabricated — §13).
+        if (rec.state == FluxState.COMPLETED &&
+            lastRecordState != FluxState.COMPLETED
+        ) {
+            learnFrom(rec, lastActiveAvgBps)
+            lastActiveAvgBps = 0L
+        }
+        if (rec.state != FluxState.COMPLETED &&
+            rec.state != FluxState.DOWNLOADING
+        ) {
+            lastActiveAvgBps = 0L // failed/cancelled → nothing to learn (§12)
+        }
+        lastRecordState = rec.state
+    }
+
+    /**
+     * Build a [TransferSample] from honest fields only: throughput from
+     * the engine-measured active-window average, workers from the live
+     * target, transport from the active transport. Unknown metrics
+     * (init latency, range size, server throttling) are passed as
+     * 0/false — [LearningCore] treats them as "not learned from".
+     */
+    private fun learnFrom(rec: DownloadRecord, avgBps: Long) {
+        if (avgBps <= 0 || rec.bytesDownloaded <= 0) return
+        val app = getApplication<FluxApp>()
+        val host = runCatching {
+            java.net.URI(rec.url).host
+        }.getOrNull() ?: return
+        val transportName = when (app.downloader.transport) {
+            is com.fluxengine.engine.OkHttpTransport -> "okhttp"
+            is com.fluxengine.app.transport.CronetTransport -> "cronet"
+            else -> return
+        }
+        val key = com.fluxengine.engine.ProfileKey(
+            hostname = host,
+            sizeCategory = com.fluxengine.engine.ProfileKey
+                .sizeCategory(rec.bytesDownloaded),
+            networkCategory = networkCategory(app),
+            transport = transportName,
+        )
+        val sample = com.fluxengine.engine.TransferSample(
+            key = key,
+            payloadBytes = rec.bytesDownloaded,
+            elapsedMs = rec.bytesDownloaded * 1000 / avgBps,
+            workers = manager.workerTarget(),
+            rangeBytes = 0L,      // unknown — not learned (§13)
+            initLatencyMs = 0L,   // unknown — not learned (§13)
+            completed = true,
+            throttled = false,    // not observable here — documented limit
+            rangeReliability = true, // COMPLETED ⇒ integrity verified
+            observedAtMs = System.currentTimeMillis(),
+        )
+        app.learning.record(sample)
+        app.downloader.setLearningPrior(app.learning.recommend(key)?.workers)
+        viewModelScope.launch { app.learningRepo.save() }
+    }
+
+    private fun networkCategory(app: FluxApp): String {
+        val cm = app.getSystemService(android.content.Context.CONNECTIVITY_SERVICE)
+            as android.net.ConnectivityManager
+        val caps = cm.getNetworkCapabilities(cm.activeNetwork) ?: return "unknown"
+        return when {
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) -> "wifi"
+            caps.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) -> "mobile"
+            else -> "other"
         }
     }
 
