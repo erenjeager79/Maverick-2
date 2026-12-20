@@ -44,9 +44,7 @@ class AdaptiveController(
 ) {
     init {
         require(minWorkers in 1..maxWorkers) { "min/max workers out of range" }
-        require(initialWorkers in minWorkers..maxWorkers) {
-            "initialWorkers out of range"
-        }
+        // initialWorkers is clamped, never fatal (conservative start, §09).
     }
 
     /** One measurement window from the transfer loop. */
