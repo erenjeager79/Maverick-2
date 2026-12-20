@@ -314,6 +314,7 @@ class CronetTransport(
             },
         )
     }
+}
 
 /** Result of one attempt: a redirect to follow, or a final response. */
 private sealed class Result {
