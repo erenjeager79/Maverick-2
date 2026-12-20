@@ -30,7 +30,7 @@ internal class BufferPool(
      * was sized for) and fails loudly rather than growing silently.
      */
     fun borrow(): ByteArray = synchronized(lock) {
-        free.pollFirst()?.let { return it }
+        free.removeFirstOrNull()?.let { return it }
         check(allocated < capacity) {
             "BufferPool exhausted: $allocated/$capacity buffers in use"
         }
