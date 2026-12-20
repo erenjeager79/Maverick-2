@@ -420,11 +420,7 @@ class PersistentDownloadManager(
     }
 
     private suspend fun handleFailure(id: Long, gen: Long, result: DownloadResult.Failed) {
-        if (!currentGeneration(id, gen)) {
-            // TEMP DIAGNOSTIC breadcrumb (-2 = stale generation path).
-            updateRecord(id) { it.copy(nextRetryAtMs = -2L) }
-            return
-        }
+        if (!currentGeneration(id, gen)) return
         val retryable = result.httpCode == null ||
             result.httpCode in setOf(408, 425, 429, 500, 502, 503, 504)
 
@@ -440,10 +436,8 @@ class PersistentDownloadManager(
                     updatedAtMs = now(),
                 )
             } else {
-                // TEMP DIAGNOSTIC breadcrumb (-1 = permanent/FAILED branch).
                 r.copy(
                     state = FluxState.FAILED,
-                    nextRetryAtMs = -1L,
                     errorMessage = result.message,
                     updatedAtMs = now(),
                 )

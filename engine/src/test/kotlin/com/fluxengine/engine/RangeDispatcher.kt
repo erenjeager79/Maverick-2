@@ -60,7 +60,10 @@ class RangeDispatcher(
         // Transient fault window: fail requests 1..N before serving normally.
         if (n <= failUntilRequest) {
             val fail = MockResponse().setResponseCode(failCode)
-            if (failCode == 429 || failCode == 503) fail.setHeader("Retry-After", "0")
+            // Non-zero Retry-After: OkHttp transparently re-issues requests
+            // whose Retry-After is exactly "0" (followUpRequest), which would
+            // swallow the fault before FLUX's own RetryPolicy can see it.
+            if (failCode == 429 || failCode == 503) fail.setHeader("Retry-After", "1")
             codesSeen.add(failCode)
             return fail
         }

@@ -71,6 +71,9 @@ class SegmentedDownloader(
         /** Probe window: first 1 MiB (bounded startup cost, learns total). */
         const val PROBE_WINDOW_BYTES = 1L * 1024 * 1024
 
+        /** Codes that mean "try again later", never "discard state" (§11). */
+        private val TRANSIENT_CODES = setOf(408, 425, 429, 500, 502, 503, 504)
+
         /** Segments per worker: small dynamically pulled ranges (§08). */
         const val SEGMENTS_PER_WORKER = 4
 
@@ -177,8 +180,12 @@ class SegmentedDownloader(
                     ProbeOutcome.Fallback("range rejected (416)")
                 }
                 else -> {
+                    // Surface Retry-After so FLUX's policy can honor it (§11).
+                    val ra = probe.header("Retry-After")
+                        ?.takeIf { it.matches(Regex("\\d+")) }
+                        ?.let { " retry-after=$it" } ?: ""
                     val failed = DownloadResult.Failed(
-                        probe.code, "HTTP ${probe.code} ${probe.message}"
+                        probe.code, "HTTP ${probe.code} ${probe.message}$ra"
                     )
                     probe.close()
                     ProbeOutcome.HardFail(failed)
@@ -369,10 +376,25 @@ class SegmentedDownloader(
                 null, "${e.javaClass.simpleName}: ${e.message ?: "I/O error"}"
             )
         }
+        var identityTransient: DownloadResult.Failed? = null
         val identityOk = identity.use { resp ->
-            resp.code == 206 &&
+            val valid = resp.code == 206 &&
                 ContentRangeParser.parse(resp.header("Content-Range"))
                     ?.let { it.start == 0L && it.total == total } == true
+            if (!valid && resp.code in TRANSIENT_CODES) {
+                // Transient error (§11): retry later, KEEP durable state —
+                // only version changes may discard the .part.
+                val ra = resp.header("Retry-After")
+                    ?.takeIf { it.matches(Regex("\\d+")) }
+                    ?.let { " retry-after=$it" } ?: ""
+                identityTransient = DownloadResult.Failed(
+                    resp.code, "HTTP ${resp.code} ${resp.message}$ra"
+                )
+            }
+            valid
+        }
+        if (identityTransient != null) {
+            return@withContext identityTransient!!
         }
         if (!identityOk) {
             // Resource changed, ranges unsupported, or broken server:
