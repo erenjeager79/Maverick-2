@@ -41,6 +41,8 @@ class FluxApp : Application() {
         private set
     lateinit var manager: PersistentDownloadManager
         private set
+    lateinit var downloader: SegmentedDownloader
+        private set
 
     private val appScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -51,13 +53,25 @@ class FluxApp : Application() {
         store = RoomDownloadStore(FluxDatabase.get(this))
         settings = SettingsRepository(this)
 
+        downloader = SegmentedDownloader(workers = 4)
         manager = PersistentDownloadManager(
             store = store,
             scope = appScope,
-            downloader = SegmentedDownloader(workers = 4),
+            downloader = downloader,
             storageCheck = { dir -> hasFreeSpace(dir) },
             onActiveChanged = { active -> updateForegroundService(active) },
         )
+
+        // §09 workers mode: AUTO → adaptive controller, "N" → fixed N.
+        // Takes effect for the next run of each download (safe: a running
+        // transfer keeps the pool it started with).
+        appScope.launch {
+            runCatching {
+                settings.workersMode.collect { mode ->
+                    downloader.configureWorkers(mode)
+                }
+            }.onFailure { Log.w(TAG, "workers-mode apply failed", it) }
+        }
 
         // Startup recovery (§11): classify persisted state, resume what the
         // user allows. Auto-resume preference is read asynchronously.

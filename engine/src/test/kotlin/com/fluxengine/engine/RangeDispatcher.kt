@@ -31,6 +31,11 @@ class RangeDispatcher(
     /** Answer the first N requests with [failCode] (transient fault, §20). */
     private val failUntilRequest: Int = -1,
     private val failCode: Int = 503,
+    /**
+     * Fail (with [failCode]) only requests whose 1-based number is in this
+     * range — lets tests inject worker-level faults while the probe passes.
+     */
+    private val failRange: IntRange? = null,
 ) : Dispatcher() {
 
     @Volatile var data: ByteArray = initialData
@@ -57,8 +62,11 @@ class RangeDispatcher(
             etag = nextEtag
         }
 
-        // Transient fault window: fail requests 1..N before serving normally.
-        if (n <= failUntilRequest) {
+        // Transient fault window: fail requests 1..N (or exactly the
+        // configured range) before serving normally.
+        val failing = (failUntilRequest >= 1 && n <= failUntilRequest) ||
+            (failRange != null && n in failRange)
+        if (failing) {
             val fail = MockResponse().setResponseCode(failCode)
             // Non-zero Retry-After: OkHttp transparently re-issues requests
             // whose Retry-After is exactly "0" (followUpRequest), which would

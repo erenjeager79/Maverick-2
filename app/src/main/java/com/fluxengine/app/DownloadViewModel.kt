@@ -29,6 +29,12 @@ data class DownloadUiState(
     val errorMessage: String? = null,
     /** Resource validator persisted with the record for resume (§06/§11). */
     val etag: String? = null,
+    /** §09/§15 Screen 2: selected workers mode (AUTO or a fixed count). */
+    val workersMode: String = "AUTO",
+    /** §09 Screen 2: automatic resume on start preference. */
+    val autoResume: Boolean = true,
+    /** §09 Screen 1: live worker target of the running transfer. */
+    val workerTarget: Int = 1,
 ) {
     val progressFraction: Float?
         get() = if (totalBytes > 0) {
@@ -72,6 +78,40 @@ class DownloadViewModel(app: Application) : AndroidViewModel(app) {
 
     private var observedId: Long? = null
     private var observeJob: Job? = null
+
+    init {
+        viewModelScope.launch {
+            val app = getApplication<Application>() as FluxApp
+            app.settings.workersMode.collect { mode ->
+                _ui.update { it.copy(workersMode = mode) }
+            }
+        }
+        viewModelScope.launch {
+            val app = getApplication<Application>() as FluxApp
+            app.settings.autoResumeOnStart.collect { enabled ->
+                _ui.update { it.copy(autoResume = enabled) }
+            }
+        }
+    }
+
+    /** §09 Screen 2: manual worker selection or AUTO. */
+    fun setWorkersMode(mode: String) {
+        viewModelScope.launch {
+            (getApplication<Application>() as FluxApp).settings.setWorkersMode(mode)
+        }
+    }
+
+    /** §15 Screen 2: automatic resume on start. */
+    fun setAutoResume(enabled: Boolean) {
+        viewModelScope.launch {
+            (getApplication<Application>() as FluxApp).settings.setAutoResumeOnStart(enabled)
+        }
+    }
+
+    /** §09 Screen 1: refresh the live worker target (called while active). */
+    fun refreshWorkerTarget() {
+        _ui.update { it.copy(workerTarget = manager.workerTarget()) }
+    }
 
     // Speed bookkeeping (transient — never persisted, §13 honest metrics).
     private var lastBytes = 0L

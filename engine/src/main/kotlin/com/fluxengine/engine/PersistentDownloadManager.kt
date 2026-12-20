@@ -65,6 +65,9 @@ class PersistentDownloadManager(
 
     fun observeAll(): Flow<List<DownloadRecord>> = store.observeAll()
 
+    /** §09 current worker target: fixed count or live adaptive tuning. */
+    fun workerTarget(): Int = downloader.adaptive?.workers ?: downloader.workers
+
     suspend fun get(id: Long): DownloadRecord? = store.get(id)
 
     fun isActive(id: Long): Boolean = jobs[id]?.isActive == true

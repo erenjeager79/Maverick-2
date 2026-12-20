@@ -1,7 +1,10 @@
 package com.fluxengine.engine
 
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -11,6 +14,7 @@ import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.supervisorScope
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
@@ -18,7 +22,9 @@ import java.io.RandomAccessFile
 import java.nio.ByteBuffer
 import java.nio.channels.FileChannel
 import java.security.MessageDigest
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentLinkedQueue
+import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 
@@ -63,9 +69,30 @@ data class ResumeState(
  */
 class SegmentedDownloader(
     private val transport: HttpTransport = OkHttpTransport(),
-    private val workers: Int = 4,
+    workers: Int = 4,
     private val progressIntervalMs: Long = 200L,
+    /** §09 adaptive tuning; null = fixed worker count. */
+    @Volatile var adaptive: AdaptiveController? = null,
+    /** Measurement window for adaptive decisions (small in tests). */
+    private val adaptiveWindowMs: Long = 1_000L,
 ) {
+    /** Fixed-mode worker count (and adaptive planning pool seed). */
+    @Volatile var workers: Int = workers
+
+    /** Test/debug hook: every adaptive window (stats, decision). */
+    @Volatile
+    var onWindowDecision:
+        ((AdaptiveController.WindowStats, AdaptiveController.Decision) -> Unit)? = null
+
+    /** Apply the user's workers mode (§09): AUTO → adaptive; "N" → fixed. */
+    fun configureWorkers(mode: String) {
+        if (mode.equals("AUTO", ignoreCase = true)) {
+            if (adaptive == null) adaptive = AdaptiveController()
+        } else {
+            adaptive = null
+            mode.toIntOrNull()?.let { workers = it.coerceIn(1, 16) }
+        }
+    }
 
     companion object {
         /** Probe window: first 1 MiB (bounded startup cost, learns total). */
@@ -274,9 +301,10 @@ class SegmentedDownloader(
 
         // ---- Phase 2: parallel workers on [probeBytes, total) ----
         val queue = ConcurrentLinkedQueue<WorkItem>()
+        val plannedPool = adaptive?.maxWorkers ?: workers
         SegmentPlanner.plan(
             start = probeBytes, endExclusive = total,
-            maxSegments = workers * SEGMENTS_PER_WORKER,
+            maxSegments = plannedPool * SEGMENTS_PER_WORKER,
         ).forEach { queue.add(WorkItem(it)) }
 
         val bytesDone = AtomicLong(probeBytes)
@@ -410,7 +438,14 @@ class SegmentedDownloader(
 
         // ---- Workers over the gaps only ----
         val queue = ConcurrentLinkedQueue<WorkItem>()
-        gaps.flatMap { g -> SegmentPlanner.plan(g.start, g.endExclusive, workers) }
+        // Fixed mode keeps its historical planning granularity; adaptive
+        // plans against the max pool so mid-run growth has ranges to claim.
+        val perGap = if (adaptive != null) {
+            adaptive!!.maxWorkers * SEGMENTS_PER_WORKER
+        } else {
+            workers
+        }
+        gaps.flatMap { g -> SegmentPlanner.plan(g.start, g.endExclusive, perGap) }
             .forEach { queue.add(WorkItem(it)) }
 
         val bytesDone = AtomicLong(durableBytes)
@@ -491,18 +526,15 @@ class SegmentedDownloader(
         var lastProgressBytes = initialDone
         var lastProgressAt = transferStart
 
+        // §09 adaptive wiring: snapshot so a runtime mode switch only
+        // affects the next run, never mid-flight state.
+        val controller = adaptive
+        val target = AtomicInteger(controller?.workers ?: workers)
+        val throttleEvents = AtomicInteger(0)
+        val storageNanos = AtomicLong(0)
+
         try {
             supervisorScope {
-                val workerJobs = List(workers) {
-                    launch {
-                        workerLoop(
-                            spec = spec, queue = queue, channel = channel,
-                            total = total, ifRangeHeaders = ifRangeHeaders,
-                            bytesDone = bytesDone, abortReason = abortReason,
-                            onSegmentDone = onSegmentDone,
-                        )
-                    }
-                }
                 val progressJob = launch {
                     while (true) {
                         delay(progressIntervalMs)
@@ -516,7 +548,90 @@ class SegmentedDownloader(
                         lastProgressAt = now
                     }
                 }
-                workerJobs.joinAll()
+
+                if (controller == null) {
+                    // Fixed pool: unchanged behavior.
+                    val workerJobs = List(target.get()) { slot ->
+                        launch {
+                            workerLoop(
+                                spec = spec, queue = queue, channel = channel,
+                                total = total, ifRangeHeaders = ifRangeHeaders,
+                                bytesDone = bytesDone, abortReason = abortReason,
+                                onSegmentDone = onSegmentDone, slot = slot,
+                                target = target, throttleEvents = throttleEvents,
+                                storageNanos = storageNanos,
+                            )
+                        }
+                    }
+                    workerJobs.joinAll()
+                } else {
+                    // Dynamic pool: workers gate themselves at segment
+                    // boundaries; a monitor applies controller decisions
+                    // (safe rebalancing — no in-flight segment is lost).
+                    val activeSlots = ConcurrentHashMap<Int, Job>()
+                    val drained = CompletableDeferred<Unit>()
+
+                    fun CoroutineScope.launchWorker(slot: Int) {
+                        val job = launch {
+                            workerLoop(
+                                spec = spec, queue = queue, channel = channel,
+                                total = total, ifRangeHeaders = ifRangeHeaders,
+                                bytesDone = bytesDone, abortReason = abortReason,
+                                onSegmentDone = onSegmentDone, slot = slot,
+                                target = target, throttleEvents = throttleEvents,
+                                storageNanos = storageNanos,
+                            )
+                        }
+                        activeSlots[slot] = job
+                        job.invokeOnCompletion {
+                            activeSlots.remove(slot, job)
+                            if (activeSlots.isEmpty()) drained.complete(Unit)
+                        }
+                    }
+
+                    for (slot in 0 until target.get()) launchWorker(slot)
+
+                    val monitor = launch {
+                        var lastBytes = bytesDone.get()
+                        var lastAt = System.nanoTime()
+                        while (true) {
+                            val finished = withTimeoutOrNull(adaptiveWindowMs) {
+                                drained.await()
+                            }
+                            if (finished != null) break
+                            val nowB = bytesDone.get()
+                            val nowT = System.nanoTime()
+                            val elapsedMs = (nowT - lastAt) / 1_000_000
+                            val stats = AdaptiveController.WindowStats(
+                                usefulBytes = nowB - lastBytes,
+                                elapsedMs = elapsedMs,
+                                remainingBytes = (total - nowB).coerceAtLeast(0L),
+                                workersActive = activeSlots.size,
+                                throttleEvents = throttleEvents.getAndSet(0),
+                                storageBusyMs = storageNanos.getAndSet(0L) / 1_000_000,
+                            )
+                            lastBytes = nowB
+                            lastAt = nowT
+                            when (val d = controller.onWindow(stats)) {
+                                AdaptiveController.Decision.Hold -> Unit
+                                is AdaptiveController.Decision.SetWorkers -> {
+                                    target.set(d.workers)
+                                    onWindowDecision?.invoke(stats, d)
+                                    // Grow immediately; shrink happens by the
+                                    // gate at each worker's next claim.
+                                    for (slot in 0 until d.workers) {
+                                        val existing = activeSlots[slot]
+                                        if (existing == null || !existing.isActive) {
+                                            launchWorker(slot)
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    monitor.join()
+                }
+
                 progressJob.cancel()
                 abortReason.get()
             }
@@ -666,9 +781,17 @@ class SegmentedDownloader(
         bytesDone: AtomicLong,
         abortReason: AtomicReference<String?>,
         onSegmentDone: suspend (Segment) -> Unit,
+        slot: Int,
+        target: AtomicInteger,
+        throttleEvents: AtomicInteger,
+        storageNanos: AtomicLong,
     ) {
         while (true) {
             if (abortReason.get() != null) return
+            // §09 safe rebalancing: an over-provisioned worker steps out at
+            // the segment boundary; the monitor relaunches it if the target
+            // grows again. Slots below the target never gate out (min ≥ 1).
+            if (slot >= target.get()) return
             val item = queue.poll() ?: return
             val seg = item.segment
             var committed = 0L
@@ -705,10 +828,12 @@ class SegmentedDownloader(
                                 var off = 0
                                 while (off < n) {
                                     currentCoroutineContext().ensureActive()
+                                    val wStart = System.nanoTime()
                                     val w = channel.write(
                                         ByteBuffer.wrap(buffer, off, n - off),
                                         seg.start + committed + off,
                                     )
+                                    storageNanos.addAndGet(System.nanoTime() - wStart)
                                     off += w
                                 }
                                 committed += n
@@ -722,7 +847,9 @@ class SegmentedDownloader(
                             }
                             // Durability before reporting (§11): force the
                             // bytes, then let the caller persist the range.
+                            val fStart = System.nanoTime()
                             channel.force(false)
+                            storageNanos.addAndGet(System.nanoTime() - fStart)
                             onSegmentDone(seg)
                         }
 
@@ -737,6 +864,7 @@ class SegmentedDownloader(
                         }
 
                         resp.code == 429 || resp.code == 503 -> {
+                            throttleEvents.incrementAndGet() // §09 backpressure
                             val backoffSec = resp.header("Retry-After")?.toLongOrNull()
                                 ?: (1L shl minOf(item.retries, 5))
                             delay(backoffSec.coerceAtMost(30) * 1000)

@@ -26,7 +26,15 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.LaunchedEffect
+import kotlinx.coroutines.delay
+import androidx.compose.material3.Switch
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -120,7 +128,18 @@ fun DownloadsScreen(
 ) {
     val state by viewModel.ui.collectAsState()
     var urlInput by remember { mutableStateOf("") }
+    var showSettings by remember { mutableStateOf(false) }
     val context = LocalContext.current
+
+    // §09 Screen 1: live worker target while a transfer runs.
+    LaunchedEffect(state.isActive) {
+        if (state.isActive) {
+            while (true) {
+                viewModel.refreshWorkerTarget()
+                delay(500)
+            }
+        }
+    }
 
     // Consume a shared URL exactly once (§15 receive shared URLs).
     remember(sharedUrl) {
@@ -136,6 +155,15 @@ fun DownloadsScreen(
         topBar = {
             TopAppBar(
                 title = { Text("FLUX", style = MaterialTheme.typography.titleLarge) },
+                actions = {
+                    IconButton(onClick = { showSettings = !showSettings }) {
+                        Icon(
+                            imageVector = Icons.Filled.Settings,
+                            contentDescription = "Settings",
+                            tint = MaterialTheme.colorScheme.onBackground,
+                        )
+                    }
+                },
                 colors = TopAppBarDefaults.topAppBarColors(
                     containerColor = MaterialTheme.colorScheme.background,
                     titleContentColor = MaterialTheme.colorScheme.onBackground,
@@ -144,6 +172,17 @@ fun DownloadsScreen(
         },
         containerColor = MaterialTheme.colorScheme.background,
     ) { padding ->
+        if (showSettings) {
+            SettingsPanel(
+                state = state,
+                onModeChange = viewModel::setWorkersMode,
+                onAutoResumeChange = viewModel::setAutoResume,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding),
+            )
+            return@Scaffold
+        }
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -221,6 +260,72 @@ fun DownloadsScreen(
             }
             Spacer(Modifier.height(24.dp))
         }
+    }
+}
+
+/** §15 Screen 2 — settings that are functional in this checkpoint. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun SettingsPanel(
+    state: DownloadUiState,
+    onModeChange: (String) -> Unit,
+    onAutoResumeChange: (Boolean) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(
+        modifier = modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Text(
+            text = "Settings",
+            style = MaterialTheme.typography.titleLarge,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+
+        Text("Workers", style = MaterialTheme.typography.titleMedium)
+        Text(
+            text = "AUTO adapts the worker count from measured throughput " +
+                "(±1 trials, backoff on server throttling).",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf("AUTO", "1", "2", "4", "8", "16").forEach { mode ->
+                FilterChip(
+                    selected = state.workersMode == mode,
+                    onClick = { onModeChange(mode) },
+                    label = { Text(mode) },
+                )
+            }
+        }
+
+        HorizontalDivider()
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Column(modifier = Modifier.weight(1f)) {
+                Text("Resume on start", style = MaterialTheme.typography.titleMedium)
+                Text(
+                    text = "Continue unfinished transfers after a restart.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            Switch(
+                checked = state.autoResume,
+                onCheckedChange = onAutoResumeChange,
+            )
+        }
+
+        HorizontalDivider()
+        Text(
+            text = "Destination folder, speed limits, Wi-Fi-only and " +
+                "learning controls arrive with their checkpoints.",
+            style = MaterialTheme.typography.bodySmall,
+        )
     }
 }
 
@@ -304,6 +409,10 @@ private fun DownloadCard(
                     )
                     Text(
                         text = "ETA ${formatEta(remaining, state.bytesPerSecond)}",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    Text(
+                        text = "workers ${state.workerTarget}",
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
