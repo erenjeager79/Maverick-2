@@ -152,3 +152,29 @@
   HTTP/3 (QUIC) real-world performance, Cronet vs OkHttp throughput
   benchmarks, provider availability without Play services (fallback
   path exercised only by code review in CI).
+
+## Checkpoint H — Intelligent Engine (§12 FLUX LEARN)
+
+- H1 `LearningCore` (engine, pure JVM): hostname-only profile keys
+  (signed URLs structurally rejected), §12 guardrail filtering
+  (failed/cancelled/throttled/too-small/too-short/bad-ranges),
+  hard minimum-sample gate, confidence + 30 d expiry with 10 d decay,
+  regression rollback to last-good with confidence cool-down,
+  per-host transport auto-selection (+15 % threshold) and aggregate
+  AUTO-mode `preferredTransport()`.
+- H2 Room `perf_profiles` (v1→v2 additive migration), one-shot
+  completion hook from measured values only (unknown metrics passed as
+  0/false → never learned), `setLearningPrior` → AUTO gap planning,
+  AUTO transport consult in FluxApp.
+- CI defect: #28 confidence0.667 with 2 samples passed the0.5 threshold
+  → hard `observations ≥ minObservations` gate added to all three
+  recommendation paths.
+- Honest limits (§25): server throttling and init latency are not
+  observable from the UI — those fields never influence learning until
+  an engine-side hook exists; range-size guidance only when measurable.
+- **Status: CHECKPOINT H GREEN — run `50594256266` / `db6b08c`,
+  155/155 tests, lint ✓, APK 16,153,063 B, SHA-256
+  `aea36c8d9d2853a82ad2feaffb7a6279be6a20d99abd7d0f52f073dca9fdae6e`.**
+  UNVERIFIED (§25): on-device learned-vs-unlearned throughput gains,
+  real transport-switch decisions (need device traffic on both
+  transports).

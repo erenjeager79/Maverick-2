@@ -37,7 +37,7 @@
 
 ### [Unreleased]
 
-### Checkpoint H — Intelligent engine (§12 FLUX LEARN) — in progress
+### Checkpoint H — Intelligent engine (§12 FLUX LEARN) — GREEN (run 50594256266)
 - New: `LearningCore` (engine, pure JVM) — hostname-keyed profiles
   (signed URLs structurally impossible), §12 guardrail filtering,
   confidence/expiry, regression rollback, transport auto-selection
@@ -46,7 +46,10 @@
   `LearningRepository`, one-shot completion hook with measured values
   only, learned worker prior into AUTO gap planning, AUTO-mode learned
   transport preference.
-- Tests: `LearningTest` (16).
+- Tests: `LearningTest` (16) — 155/155 green; APK 16,153,063 B,
+  SHA-256
+  `aea36c8d9d2853a82ad2feaffb7a6279be6a20d99abd7d0f52f073dca9fdae6e`.
+- Defect #28: hard minimum-observation gate (confidence alone leaked).
 
 ### Checkpoint G — Dual transport (Cronet) — GREEN (run 50591340065)
 - New: `CronetTransport` (app module, spec §07/§16) — manual redirects

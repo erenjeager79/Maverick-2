@@ -142,4 +142,7 @@ features on unresolved defects.
 - [x] H2 Room `perf_profiles` (v1→v2 migration) + `LearningRepository` +
       completion hook (once per transfer, measured values only) +
       `setLearningPrior` gap-planning guidance + AUTO transport consult.
-- [ ] H3 CI green + docs.
+- [x] H3 CI green — run `50594256266` (`db6b08c`): 155/155, lint ✓,
+      APK 16,153,063 B, SHA-256
+      `aea36c8d9d2853a82ad2feaffb7a6279be6a20d99abd7d0f52f073dca9fdae6e`;
+      on-device learning gains labelled UNVERIFIED (§25).
