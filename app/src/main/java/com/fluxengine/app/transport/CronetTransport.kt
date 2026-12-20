@@ -75,7 +75,7 @@ class CronetTransport(
                 currentRequest = attempt.request
 
                 when (val result = attempt.await(headersTimeoutMs)) {
-                    is Attempt.Result.Redirected -> {
+                    is Result.Redirected -> {
                         if (result.code in REDIRECT_CODES) {
                             redirects++
                             if (redirects > maxRedirects) {
@@ -100,7 +100,7 @@ class CronetTransport(
                             result.code, result.headers, current, redirects, cancelHandle,
                         )
                     }
-                    is Attempt.Result.Responded -> {
+                    is Result.Responded -> {
                         return attempt.respond(
                             result.code, result.headers, current, redirects, cancelHandle,
                         )
@@ -204,7 +204,7 @@ class CronetTransport(
                 val chunk = ByteArray(bytesRead.remaining())
                 bytesRead.get(chunk)
                 bytesRead.clear()
-                if (attempt.stream.onChunk(chunk)) {
+                if (attempt.stream.onChunk(chunk) && attempt.stream.hasRoom()) {
                     issueRead(request)
                 }
                 // Queue full: the persistent onConsumed hook (installed at
@@ -244,11 +244,13 @@ class CronetTransport(
 
         }
 
-        val request = engine
+        val builder = engine
             .newUrlRequestBuilder(current.toString(), callback, null)
             .setHttpMethod("GET")
-            .setRequestHeaders(requestHeaders)
-            .build()
+        for ((name, value) in requestHeaders) {
+            builder.addHeader(name, value) // Cronet API: addHeader, not setRequestHeaders
+        }
+        val request = builder.build()
         attempt.request = request
         job?.invokeOnCompletion { runCatching { request.cancel() } }
         request.start()
@@ -279,19 +281,6 @@ class CronetTransport(
         @Volatile var redirectCode: Int = -1
         @Volatile var redirectHeaders: Map<String, String> = emptyMap()
         @Volatile var failure: Throwable? = null
-
-        sealed class Result {
-            data class Redirected(
-                val location: String,
-                val code: Int,
-                val headers: Map<String, String>,
-            ) : Result()
-
-            data class Responded(
-                val code: Int,
-                val headers: Map<String, String>,
-            ) : Result()
-        }
 
         fun await(timeoutMs: Long): Result {
             if (!latch.await(timeoutMs, TimeUnit.MILLISECONDS)) {
@@ -325,4 +314,17 @@ class CronetTransport(
             },
         )
     }
+
+/** Result of one attempt: a redirect to follow, or a final response. */
+private sealed class Result {
+    data class Redirected(
+        val location: String,
+        val code: Int,
+        val headers: Map<String, String>,
+    ) : Result()
+
+    data class Responded(
+        val code: Int,
+        val headers: Map<String, String>,
+    ) : Result()
 }

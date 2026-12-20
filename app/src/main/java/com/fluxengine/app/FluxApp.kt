@@ -53,9 +53,9 @@ class FluxApp : Application() {
     @Volatile
     private var cronetTransport: CronetTransport? = null
 
-    /** Active transfers — transport swaps are deferred while > 0 (§16). */
+    /** True while any transfer runs — transport swaps defer until idle (§16). */
     @Volatile
-    private var activeCount = 0
+    private var anyActive = false
 
     @Volatile
     private var pendingTransport: HttpTransport? = null
@@ -76,8 +76,8 @@ class FluxApp : Application() {
             downloader = downloader,
             storageCheck = { dir -> hasFreeSpace(dir) },
             onActiveChanged = { active ->
-                activeCount = active
-                if (active == 0) {
+                anyActive = active
+                if (!active) {
                     // Idle again: apply a transport swap the user chose
                     // during an active transfer (§16 — never mid-response).
                     pendingTransport?.let {
@@ -105,7 +105,7 @@ class FluxApp : Application() {
             runCatching {
                 settings.transportMode.collect { mode ->
                     val transport = buildTransport(mode)
-                    if (activeCount == 0) {
+                    if (!anyActive) {
                         downloader.useTransport(transport)
                     } else {
                         pendingTransport = transport

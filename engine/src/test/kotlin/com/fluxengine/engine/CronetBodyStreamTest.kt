@@ -59,19 +59,20 @@ class CronetBodyStreamTest {
     @Test
     fun `backpressure gate closes when the queue is full and reopens on consume`() {
         val stream = CronetBodyStream(capacity = 2)
-        assertTrue(stream.onChunk(ByteArray(4))) // queued, room remains
-        assertFalse(stream.onChunk(ByteArray(4))) // queued, now full → no more reads
+        assertTrue(stream.onChunk(ByteArray(4))) // queued #1
+        assertTrue(stream.onChunk(ByteArray(4))) // queued #2 — queue full
+        assertFalse(stream.hasRoom()) // gate closed: no further reads
 
         var rearmed = false
         stream.onConsumed = { rearmed = true }
         // Consumer drains one event:
         val sink = ByteArray(4)
-        stream.read(sink) // takes chunk 1 → frees a slot
+        stream.read(sink) // takes chunk #1 → frees a slot
         assertTrue(rearmed)
 
-        // Now room again — the cycle reopens then closes as it refills:
+        // Cycle reopens, then closes as it refills:
         assertTrue(stream.hasRoom())
-        stream.onChunk(ByteArray(4)) // fills the freed slot
+        assertTrue(stream.onChunk(ByteArray(4))) // fills the freed slot
         assertFalse(stream.hasRoom())
     }
 

@@ -40,6 +40,10 @@ class CronetBodyStream(
     @Volatile
     private var closed = false
 
+    /** Sticky EOF: once [Event.End] is delivered, every later read is -1. */
+    @Volatile
+    private var ended = false
+
     private var current: ByteArray? = null
     private var offset = 0
 
@@ -50,14 +54,14 @@ class CronetBodyStream(
     /**
      * Producer: offer a body chunk.
      *
-     * @return true when the producer may immediately issue the next read
-     *   (queue accepted the chunk and still has room); false when it must
-     *   wait for [onConsumed].
+     * @return true when the chunk was queued; false when it was NOT (stream
+     *   closed) — the producer must retry or stop. Room for the *next* read
+     *   is queried separately via [hasRoom] (conflating the two caused
+     *   duplicate offers under producer-retry backpressure, defect #24).
      */
     fun onChunk(bytes: ByteArray): Boolean {
         if (closed) return false
-        if (!queue.offer(Event.Chunk(bytes))) return false
-        return queue.remainingCapacity() > 0
+        return queue.offer(Event.Chunk(bytes))
     }
 
     /** Producer: body finished normally (FIFO keeps it after all chunks). */
@@ -88,6 +92,7 @@ class CronetBodyStream(
             "bad range off=$off len=$len size=${dst.size}"
         }
         if (len == 0) return 0
+        if (ended) return -1 // sticky EOF (defect #25)
         val deadline = System.nanoTime() + TimeUnit.MILLISECONDS.toNanos(stallTimeoutMs)
 
         current?.let { cur ->
@@ -110,7 +115,10 @@ class CronetBodyStream(
                     onConsumed?.invoke()
                     return n
                 }
-                is Event.End -> return -1
+                is Event.End -> {
+                    ended = true
+                    return -1
+                }
                 is Event.Fail -> throw asIo(ev.error)
                 null -> continue // stall check happens at loop top
             }
