@@ -1,65 +1,50 @@
-# CI Report — 03b5a600
+# CI Report — e893e932
 
-**Status:** `BUILD_FAILURE`
+**Status:** `SUCCESS`
 
 ## Engine unit tests (JUnit XML)
 ```
-tests=116 failures=1 errors=0 skipped=0
-failed:
-  - com.fluxengine.engine.SegmentedDownloaderAdaptiveTest#server backpressure reduces the worker target
+tests=116 failures=0 errors=0 skipped=0
 ```
 
 ## APK
-- (no APK produced)
+- `app/build/outputs/apk/debug/app-debug.apk` (15203985 bytes)
+- SHA-256: `2cfa30224be532519e889c94fc6edb78e8383506124018eaf72850bba5e59210`
 
 ## lint.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:29:34 Unresolved reference 'icons'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:30:34 Unresolved reference 'icons'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:161:43 Unresolved reference 'Icons'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:143:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
 
 ```
 
 ## build.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:29:34 Unresolved reference 'icons'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:30:34 Unresolved reference 'icons'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:161:43 Unresolved reference 'Icons'.
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:mergeExtDexDebug
+> Task :app:processDebugManifest UP-TO-DATE
+> Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :app:mergeLibDexDebug
+> Task :app:dexBuilderDebug
+> Task :app:mergeDebugJniLibFolders
+> Task :app:mergeProjectDexDebug
+> Task :app:mergeDebugNativeLibs
+> Task :app:validateSigningDebug
+> Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
 
-```
+> Task :app:stripDebugDebugSymbols
+Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
 
-## test.log — root error
-```
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/HttpTransport.kt:40:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/HttpTransport.kt:41:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:54:27 The corresponding parameter in the supertype 'DownloadStore' is named 'segments'. This may cause problems when calling this function with named arguments.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:73:9 Expression is unused.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/OkHttpTransport.kt:139:17 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:222:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:425:49 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DownloadResult.Failed'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:639:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:640:13 Unused return value of 'runCatching'.
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797731601746.json
 
-```
+BUILD SUCCESSFUL in 58s
+39 actionable tasks: 19 executed, 20 up-to-date
+Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
 
-## Test failure details
-```
-SegmentedDownloaderAdaptiveTest > server backpressure reduces the worker target FAILED
-    java.lang.AssertionError: got Failed(httpCode=null, message=Incomplete coverage: 1048576 of 2097152 bytes)
-        at org.junit.Assert.fail(Assert.java:89)
-        at org.junit.Assert.assertTrue(Assert.java:42)
-        at com.fluxengine.engine.SegmentedDownloaderAdaptiveTest$server backpressure reduces the worker target$1.invokeSuspend(SegmentedDownloaderAdaptiveTest.kt:89)
-        at kotlin.coroutines.jvm.internal.BaseContinuationImpl.resumeWith(ContinuationImpl.kt:34)
-        at kotlinx.coroutines.DispatchedTask.run(DispatchedTask.kt:100)
-        at kotlinx.coroutines.EventLoopImplBase.processNextEvent(EventLoop.common.kt:256)
-        at kotlinx.coroutines.BlockingCoroutine.joinBlocking(Builders.kt:54)
-        at kotlinx.coroutines.BuildersKt__BuildersKt.runBlockingImpl(Builders.kt:30)
-        at kotlinx.coroutines.BuildersKt.runBlockingImpl(Unknown Source)
-        at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK(Builders.concurrent.kt:172)
-        at kotlinx.coroutines.BuildersKt.runBlockingK(Unknown Source)
-        at kotlinx.coroutines.BuildersKt__Builders_concurrentKt.runBlockingK$default(Builders.concurrent.kt:157)
-        at kotlinx.coroutines.BuildersKt.runBlockingK$default(Unknown Source)
----
 ```
 
 ## Dependency probe (official maven metadata)
@@ -164,7 +149,7 @@ SegmentedDownloaderAdaptiveTest > server backpressure reduces the worker target 
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1519 workers=1
-parallelMs=339 workers=4 probeWindow=1048576
-speedup=4.48x
+serialMs=1530 workers=1
+parallelMs=360 workers=4 probeWindow=1048576
+speedup=4.25x
 ```
