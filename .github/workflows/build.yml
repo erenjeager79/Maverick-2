@@ -47,6 +47,10 @@ jobs:
             curl -fsSL https://repo1.maven.org/maven2/org/chromium/net/cronet-embedded/maven-metadata.xml | tail -30 || echo probe-failed
             echo "== com.google.android.gms play-services-cronet (checkpoint G, §03) =="
             curl -fsSL https://dl.google.com/dl/android/maven2/com/google/android/gms/play-services-cronet/maven-metadata.xml | tail -25 || echo probe-failed
+            echo "== org.chromium.net cronet-api (google maven) =="
+            curl -fsSL https://dl.google.com/dl/android/maven2/org/chromium/net/cronet-api/maven-metadata.xml | tail -25 || echo probe-failed
+            echo "== org.chromium.net cronet-bundled (google maven) =="
+            curl -fsSL https://dl.google.com/dl/android/maven2/org/chromium/net/cronet-bundled/maven-metadata.xml | tail -20 || echo probe-failed
           } > dep-probe.txt 2>&1 || true
 
       - name: Unit tests (engine)
