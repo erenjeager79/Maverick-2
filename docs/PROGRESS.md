@@ -197,3 +197,18 @@
 - Device-only items remain labelled UNVERIFIED: physical-device
   verification, competitor benchmarks, long-duration runs, HTTP/3,
   migration runtime validation (K10).
+- **Status: CHECKPOINT I GREEN — run `50595392085` / `c33ff8c`,
+  155/155 tests, lint ✓,**
+  **debug APK 16,153,063 B SHA-256
+  `9321a0b388b14b3aa6920cbfeb250e94c508138b2949ab22fb8d067f95ef67aa`,**
+  **benchmark APK (R8, non-debuggable, unsigned — keystore is user-held,
+  K6) 2,564,780 B SHA-256
+  `ad63f4192594522455b6a1ea4bdb6064e8d9f5d89321b0067d9553b59fd9f2a9`.**
+
+### FINAL DELIVERY SUMMARY (§25)
+Checkpoints A–I all GREEN on GitHub Actions (155 unit tests, lint,
+debug + benchmark APKs, artifacts uploaded, checksums published in
+`docs/CI_REPORT.md`). Labels: engine = UNIT TESTED/COMPILED;
+device behaviour, HTTP/3, learning gains, competitor and long-duration
+benchmarks = UNVERIFIED (reproducible instructions in
+`docs/BENCHMARKS.md`); release signing = BLOCKED on user keystore (K6).

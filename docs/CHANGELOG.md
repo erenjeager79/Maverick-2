@@ -37,6 +37,15 @@
 
 ### [Unreleased]
 
+### Checkpoint I — Competitive delivery — GREEN (run 50595392085)
+- §24 nine-perspective audit: findings K10–K15; defect K14
+  (LearningCore races) fixed with `@Synchronized`; no release-blocking
+  defect open.
+- §22: CI assembles + uploads debug AND R8-minified non-debuggable
+  benchmark APKs with SHA-256 in CI_REPORT.
+- §25: delivery docs completed (install/update, UNVERIFIED benchmark
+  repro instructions, status labels).
+
 ### Checkpoint H — Intelligent engine (§12 FLUX LEARN) — GREEN (run 50594256266)
 - New: `LearningCore` (engine, pure JVM) — hostname-keyed profiles
   (signed URLs structurally impossible), §12 guardrail filtering,

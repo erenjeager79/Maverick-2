@@ -39,7 +39,7 @@
 | F | 50583916040 | 14970bc | 123/123 | 15,203,985 | 1c44d2bcdd36 |
 | G | 50591340065 | 5e7a5e6 | 139/139 | 16,120,295 | 48c9f8ac72c8 |
 | H | 50594256266 | db6b08c | 155/155 | 16,153,063 | aea36c8d9d28 |
-| I | (final run — see CI_REPORT) | — | — | — | — |
+| I | 50595392085 | c33ff8c | 155/155 | 16,153,063 (debug) + 2,564,780 (benchmark) | 9321a0b388b1 / ad63f4192594 |
 
 Status labels (§25): engine logic = UNIT TESTED (CI);
 Cronet/learning on device = UNVERIFIED; competitor benchmarks =
