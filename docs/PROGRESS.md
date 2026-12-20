@@ -178,3 +178,22 @@
   UNVERIFIED (§25): on-device learned-vs-unlearned throughput gains,
   real transport-switch decisions (need device traffic on both
   transports).
+
+## Checkpoint I — Competitive Delivery (§22/§24/§25) — final
+
+- §24 independent audit executed (9 perspectives, findings K10–K15 in
+  KNOWN_ISSUES): one defect found & fixed (K14 LearningCore
+  thread-safety → `@Synchronized`); no release-blocking defect open.
+- §22: CI now assembles **both** `assembleDebug` and
+  `assembleBenchmark` (non-debuggable, minified) and uploads
+  `flux-benchmark-apk` + `flux-debug-apk`; report carries size+SHA-256
+  for both.
+- §25 final deliverables: repo ✓, Gradle wrapper ✓, GitHub Actions ✓,
+  debug APK ✓, benchmark APK ✓ (this run), checksums ✓ (CI_REPORT),
+  package/version (`com.fluxengine.app`, versionCode 1,
+  versionName 0.1.0-a1, minSdk 26 / targetSdk 36) ✓, sizes ✓,
+  install/update instructions (BUILD_INSTRUCTIONS) ✓, UNVERIFIED tests
+  with reproducible instructions (BENCHMARKS) ✓.
+- Device-only items remain labelled UNVERIFIED: physical-device
+  verification, competitor benchmarks, long-duration runs, HTTP/3,
+  migration runtime validation (K10).

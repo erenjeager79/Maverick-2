@@ -3,7 +3,11 @@
 ## CI (primary — see D-001)
 Push to `arena/f292c452-maverick-2` → workflow `Build` runs
 `./gradlew :engine:test :app:lintDebug :app:assembleDebug`.
-Results: `docs/CI_REPORT.md`; APK: workflow artifact `flux-debug-apk`.
+Results: `docs/CI_REPORT.md`; APKs: workflow artifacts
+`flux-debug-apk` and `flux-benchmark-apk` (both with SHA-256 in the
+report). Install: `adb install -r <apk>`; update in place with the same
+applicationId (versionCode 1 / versionName 0.1.0-a1 — bump versionCode
+for any future update).
 
 ## Local (any machine with JDK 21 + network to Google Maven/Maven Central)
 ```bash

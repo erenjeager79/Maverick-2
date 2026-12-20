@@ -130,6 +130,18 @@ def main() -> None:
     else:
         print("- (no APK produced)")
     print()
+    bench_apk = sorted(__import__("glob").glob(
+        "app/build/outputs/apk/benchmark/*.apk"))
+    print("## Benchmark APK (§22/§25, non-debuggable)")
+    if bench_apk:
+        bsize = os.path.getsize(bench_apk[0])
+        import hashlib as _h
+        bh = _h.sha256(open(bench_apk[0], "rb").read()).hexdigest()
+        print(f"- `{bench_apk[0]}` ({bsize} bytes)")
+        print(f"- SHA-256: `{bh}`")
+    else:
+        print("- (no benchmark APK produced)")
+    print()
     print("## lint.log — root error")
     print("```")
     print(lint_error("lint.log"))

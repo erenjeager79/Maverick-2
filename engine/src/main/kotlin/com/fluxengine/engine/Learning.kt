@@ -158,6 +158,7 @@ class LearningCore(
      * Record a sample. Returns [Filter.OK] when learned; otherwise the
      * guardrail reason (the sample is counted as ignored, never learned).
      */
+    @Synchronized
     fun record(sample: TransferSample): Filter {
         val filter = when {
             !sample.completed -> Filter.NOT_COMPLETED
@@ -271,10 +272,13 @@ class LearningCore(
         return Filter.OK
     }
 
+    @Synchronized
     fun profile(key: ProfileKey): PerfProfile? = profiles[key]
 
+    @Synchronized
     fun snapshot(): List<PerfProfile> = profiles.values.toList()
 
+    @Synchronized
     fun restore(list: List<PerfProfile>) {
         profiles.clear()
         list.forEach { profiles[it.key] = it }
@@ -284,6 +288,7 @@ class LearningCore(
      * Starting guidance for the next transfer (§12): only when confident
      * and not expired. null = keep exploring (conservative).
      */
+    @Synchronized
     fun recommend(key: ProfileKey): LearningRecommendation? {
         val p = profiles[key] ?: return null
         // Hard minimum-sample gate (§12) — confidence alone is not enough.
@@ -304,6 +309,7 @@ class LearningCore(
      * confidently faster for this host/category — or null to keep the
      * current default (never switch on weak data).
      */
+    @Synchronized
     fun recommendTransport(
         hostname: String,
         sizeCategory: String,
@@ -335,6 +341,7 @@ class LearningCore(
      * per-host comparisons only; null = keep the default (never switch
      * on weak or conflicting data).
      */
+    @Synchronized
     fun preferredTransport(): String? {
         var cronetFaster = 0
         var okhttpFaster = 0
@@ -368,6 +375,7 @@ class LearningCore(
     }
 
     /** Drop profiles older than [EXPIRY_MS] (§12 expiry). Returns count. */
+    @Synchronized
     fun sweepExpired(): Int {
         val cutoff = now() - EXPIRY_MS
         val before = profiles.size

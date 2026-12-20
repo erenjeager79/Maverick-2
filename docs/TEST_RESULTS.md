@@ -29,3 +29,18 @@
 ## Pending / UNVERIFIED
 - Instrumented & on-device tests: UNVERIFIED (no emulator/device runner — K5).
 - Real-network downloads: UNVERIFIED (MockWebServer only so far).
+
+
+## Final checkpoint runs (branch `arena/f292c452-maverick-2`)
+
+| Checkpoint | Run | Commit | Tests | APK bytes | SHA-256 (prefix) |
+|---|---|---|---|---|---|
+| E | 50567015636 | e893e93 | 116/116 | 15,203,985 | 2cfa30224be5 |
+| F | 50583916040 | 14970bc | 123/123 | 15,203,985 | 1c44d2bcdd36 |
+| G | 50591340065 | 5e7a5e6 | 139/139 | 16,120,295 | 48c9f8ac72c8 |
+| H | 50594256266 | db6b08c | 155/155 | 16,153,063 | aea36c8d9d28 |
+| I | (final run — see CI_REPORT) | — | — | — | — |
+
+Status labels (§25): engine logic = UNIT TESTED (CI);
+Cronet/learning on device = UNVERIFIED; competitor benchmarks =
+UNVERIFIED (user device required).
