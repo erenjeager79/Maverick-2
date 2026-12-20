@@ -37,7 +37,7 @@
 
 ### [Unreleased]
 
-### Checkpoint G — Dual transport (Cronet) — in progress
+### Checkpoint G — Dual transport (Cronet) — GREEN (run 50591340065)
 - New: `CronetTransport` (app module, spec §07/§16) — manual redirects
   identical to OkHttpTransport, streaming body via `CronetBodyStream`
   (engine, JVM-tested),30 s header/body timeouts, job cancellation.
@@ -46,7 +46,12 @@
 - Deps (§03 probed): play-services-cronet 18.1.1 + cronet-api 500.1.0;
   embedded cronet-bundled (+~10 MB) evaluated and excluded pending
   measurable benefit (§16).
-- Tests: +16 (CronetBodyStreamTest, HttpTransportContractTest). — Checkpoint C (green: run 50542122840, 60/60, 4.12× bench)
+- Tests: +16 (CronetBodyStreamTest, HttpTransportContractTest) —
+  139/139 green; APK 16,120,295 B (+895 KB measured Cronet cost),
+  SHA-256
+  `48c9f8ac72c801dc348353b48c9cb994e1f0bbc3b7bd105aa4a9b18c0906a44d`.
+- CI: collector now extracts lint `Error:` lines (diagnosability).
+- Defects #20–#27 fixed (see PROGRESS). — Checkpoint C (green: run 50542122840, 60/60, 4.12× bench)
 
 #### Added
 - `HttpTransport` interface, `OkHttpTransport` (manual redirects, credential

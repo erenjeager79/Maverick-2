@@ -128,5 +128,9 @@ features on unresolved defects.
       (OKHTTP/CRONET/AUTO).
 - [x] G2 equivalence tests: `CronetBodyStreamTest` (8) +
       `HttpTransportContractTest` (8, OkHttp concrete run).
-- [ ] G3 CI green + APK size delta recorded + HTTP/3/perf labelled
-      UNVERIFIED (device) in docs.
+- [x] G3 CI green — run `50591340065` (`5e7a5e6`): 139/139, lint ✓,
+      APK 16,120,295 B (+916,310 B vs F — measured Cronet provider
+      cost), SHA-256
+      `48c9f8ac72c801dc348353b48c9cb994e1f0bbc3b7bd105aa4a9b18c0906a44d`;
+      HTTP/3 + on-device equivalence + benchmarks labelled UNVERIFIED
+      (§25 device required).

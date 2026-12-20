@@ -128,3 +128,27 @@
 - **Status: CHECKPOINT F GREEN — run `50583916040` / `14970bc`,
   123/123 tests, lint ✓, APK 15,203,985 B, SHA-256
   `1c44d2bcdd36f04a5ecfd2af7046ba93c09ad497b7c5de9ce6c23e73654a167e`.**
+
+## Checkpoint G — Dual Transport (§07/§16)
+
+- G0 §03 probes: cronet-embedded NOT on Maven Central (404);
+  play-services-cronet 18.1.1, cronet-api 500.1.0, cronet-bundled
+  500.1.0 (all Google Maven); fragment latest 1.9.2.
+- G1 `CronetTransport` (app) + `CronetBodyStream` (engine) + idle-only
+  transport swap + OKHTTP/CRONET/AUTO setting + OkHttp fallback.
+- CI defects fixed: #20 Boolean idle flag; #21 Cronet `addHeader` (not
+  `setRequestHeaders`); #22 cascade; #23 sealed class not allowed in
+  inner class; #24 `onChunk` queued-vs-room conflation (duplicate
+  offers); #25 sticky EOF; #26 brace lost in Result move; #27 Cronet
+  tree surfaced androidx.fragment <1.3.0 → pin 1.8.5. Also: collector
+  now extracts lint `Error:` lines (was kotlinc `e:` only).
+- §16 measured: **APK 16,120,295 B = +916,310 B (+895 KB)** vs F — the
+  play-services provider path; embedded `cronet-bundled` (+~10 MB class)
+  evaluated and excluded pending measurable benefit.
+- **Status: CHECKPOINT G GREEN — run `50591340065` / `5e7a5e6`,
+  139/139 tests, lint ✓, APK 16,120,295 B, SHA-256
+  `48c9f8ac72c801dc348353b48c9cb994e1f0bbc3b7bd105aa4a9b18c0906a44d`.**
+  UNVERIFIED (§25, device required): Cronet on-device equivalence run,
+  HTTP/3 (QUIC) real-world performance, Cronet vs OkHttp throughput
+  benchmarks, provider availability without Play services (fallback
+  path exercised only by code review in CI).
