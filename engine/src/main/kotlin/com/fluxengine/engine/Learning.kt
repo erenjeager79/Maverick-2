@@ -286,6 +286,8 @@ class LearningCore(
      */
     fun recommend(key: ProfileKey): LearningRecommendation? {
         val p = profiles[key] ?: return null
+        // Hard minimum-sample gate (§12) — confidence alone is not enough.
+        if (p.observations < minObservations) return null
         val conf = p.confidence(now(), minObservations)
         if (conf < recommendConfidence) return null
         if (now() - p.lastUpdatedMs > EXPIRY_MS) return null
@@ -315,6 +317,8 @@ class LearningCore(
         val nowMs = now()
         if (nowMs - okhttp.lastUpdatedMs > EXPIRY_MS) return null
         if (nowMs - cronet.lastUpdatedMs > EXPIRY_MS) return null
+        if (okhttp.observations < minObservations) return null
+        if (cronet.observations < minObservations) return null
         if (okhttp.confidence(nowMs, minObservations) < recommendConfidence) return null
         if (cronet.confidence(nowMs, minObservations) < recommendConfidence) return null
         return when {
@@ -345,6 +349,8 @@ class LearningCore(
                 ?.let { profiles[it] } ?: continue
             if (nowMs - o.lastUpdatedMs > EXPIRY_MS) continue
             if (nowMs - c.lastUpdatedMs > EXPIRY_MS) continue
+            if (o.observations < minObservations) continue
+            if (c.observations < minObservations) continue
             if (o.confidence(nowMs, minObservations) < recommendConfidence) continue
             if (c.confidence(nowMs, minObservations) < recommendConfidence) continue
             when {
