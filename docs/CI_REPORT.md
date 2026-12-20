@@ -1,12 +1,11 @@
-# CI Report — 40982916
+# CI Report — 03b5a600
 
 **Status:** `BUILD_FAILURE`
 
 ## Engine unit tests (JUnit XML)
 ```
-tests=116 failures=2 errors=0 skipped=0
+tests=116 failures=1 errors=0 skipped=0
 failed:
-  - com.fluxengine.engine.AdaptiveControllerTest#conservative initial count clamped to bounds
   - com.fluxengine.engine.SegmentedDownloaderAdaptiveTest#server backpressure reduces the worker target
 ```
 
@@ -45,12 +44,6 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/flu
 
 ## Test failure details
 ```
-AdaptiveControllerTest > conservative initial count clamped to bounds FAILED
-    java.lang.IllegalArgumentException: initialWorkers out of range
-        at com.fluxengine.engine.AdaptiveController.<init>(AdaptiveController.kt:47)
-        at com.fluxengine.engine.AdaptiveController.<init>(AdaptiveController.kt:22)
-        at com.fluxengine.engine.AdaptiveControllerTest.conservative initial count clamped to bounds(AdaptiveControllerTest.kt:32)
----
 SegmentedDownloaderAdaptiveTest > server backpressure reduces the worker target FAILED
     java.lang.AssertionError: got Failed(httpCode=null, message=Incomplete coverage: 1048576 of 2097152 bytes)
         at org.junit.Assert.fail(Assert.java:89)
@@ -171,7 +164,7 @@ SegmentedDownloaderAdaptiveTest > server backpressure reduces the worker target 
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1522 workers=1
-parallelMs=357 workers=4 probeWindow=1048576
-speedup=4.26x
+serialMs=1519 workers=1
+parallelMs=339 workers=4 probeWindow=1048576
+speedup=4.48x
 ```
