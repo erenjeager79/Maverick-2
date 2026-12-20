@@ -117,5 +117,14 @@
   as phantom coverage holes; list is now synchronized (both flake
   variants explained).
 - F1 buffer pool + benchmark, F2 >4 GiB test, F3–F5 audits implemented.
-- Status: IN ITERATION (§25) — green run id + APK/SHA to be recorded
-  when collected.
+- CI defect: #19 Kotlin `ArrayDeque` has `removeFirstOrNull`, not
+  `pollFirst`.
+- **Measured §10 buffer table (run 50583916040, median of 5 × 64 MiB,
+  chunk copy + SHA-256):** 16 KB 1823.3 · 32 KB 1814.8 · **64 KB
+  1812.8** · 128 KB 1810.3 · 256 KB 1811.7 · 512 KB 1807.7 MiB/s —
+  spread < 1% (SHA-bound); chosen 64 KiB = 99.4% of the measured best
+  → configuration kept, now backed by numbers (§10). Also re-measured
+  segmented speedup: 4.73× (serial 1517 ms → parallel 321 ms).
+- **Status: CHECKPOINT F GREEN — run `50583916040` / `14970bc`,
+  123/123 tests, lint ✓, APK 15,203,985 B, SHA-256
+  `1c44d2bcdd36f04a5ecfd2af7046ba93c09ad497b7c5de9ce6c23e73654a167e`.**

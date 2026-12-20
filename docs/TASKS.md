@@ -112,4 +112,7 @@ features on unresolved defects.
       storage-feature audit (MediaStore/SAF honestly deferred, UNVERIFIED
       until device work).
 - [x] F3–F5 startup/DB/UI overhead audits (findings in ARCHITECTURE §26).
-- [x] F6 CI green + docs.
+- [x] F6 CI green — run `50583916040` (`14970bc`): 123/123, lint ✓,
+      APK 15,203,985 B, SHA-256
+      `1c44d2bcdd36f04a5ecfd2af7046ba93c09ad497b7c5de9ce6c23e73654a167e`;
+      buffer table published in CI_REPORT (§10).

@@ -110,3 +110,10 @@
   >4 GiB sparse resume/publish test.
 - Tests: `BufferPoolTest`, flake fix (synchronized report list in
   ResumeTest).
+
+#### Measured (§10, run `50583916040`)
+- Buffer table (MiB/s): 16 KB 1823.3 · 32 KB 1814.8 · 64 KB 1812.8 ·
+  128 KB 1810.3 · 256 KB 1811.7 · 512 KB 1807.7 — spread < 1%,
+  SHA-bound; keep 64 KiB (99.4% of best). Green: 123/123, lint ✓,
+  APK 15,203,985 B, SHA-256
+  `1c44d2bcdd36f04a5ecfd2af7046ba93c09ad497b7c5de9ce6c23e73654a167e`.
