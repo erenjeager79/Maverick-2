@@ -1,6 +1,6 @@
-# CI Report — 5c552dc5
+# CI Report — 5e7a5e64
 
-**Status:** `LINT_FAILURE`
+**Status:** `SUCCESS`
 
 ## Engine unit tests (JUnit XML)
 ```
@@ -8,15 +8,16 @@ tests=139 failures=0 errors=0 skipped=0
 ```
 
 ## APK
-- `app/build/outputs/apk/debug/app-debug.apk` (16050290 bytes)
-- SHA-256: `b8677dbabec142ed564d8f7d3750be6ff889df38e246a92487fc9a27d74b13c0`
+- `app/build/outputs/apk/debug/app-debug.apk` (16120295 bytes)
+- SHA-256: `48c9f8ac72c801dc348353b48c9cb994e1f0bbc3b7bd105aa4a9b18c0906a44d`
 
 ## lint.log — root error
 ```
-/home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:67: Error: Upgrade Fragment version to at least 1.3.0. [InvalidFragmentVersionForActivityResult from androidx.activity]
-/home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:67: Error: Upgrade Fragment version to at least 1.3.0. [InvalidFragmentVersionForActivityResult from androidx.activity]
-  /home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:67: Error: Upgrade Fragment version to at least 1.3.0. [InvalidFragmentVersionForActivityResult from androidx.activity]
-/home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/MainActivity.kt:67: Error: Upgrade Fragment version to at least 1.3.0. [InvalidFragmentVersionForActivityResult from androidx.activity]
+w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:221:13 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:255:35 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:287:17 Unused return value of 'runCatching'.
+w: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:313:17 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
+
 ```
 
 ## build.log — root error
@@ -33,36 +34,19 @@ tests=139 failures=0 errors=0 skipped=0
 > Task :app:mergeDebugNativeLibs
 > Task :app:validateSigningDebug
 > Task :app:writeDebugAppMetadata
+> Task :app:writeDebugSigningConfigVersions
 
 > Task :app:stripDebugDebugSymbols
 Unable to strip the following libraries, packaging them as they are: libandroidx.graphics.path.so, libdatastore_shared_counter.so. Run with --info option to learn more.
 
-> Task :app:writeDebugSigningConfigVersions
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797747740195.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/assemble-1797748356637.json
 
-BUILD SUCCESSFUL in 50s
+BUILD SUCCESSFUL in 1m 1s
 39 actionable tasks: 19 executed, 20 up-to-date
 Consider enabling configuration cache to speed up this build: https://docs.gradle.org/9.9.4/userguide/configuration_cache_enabling.html
-
-```
-
-## test.log — root error
-```
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/HttpTransport.kt:40:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/HttpTransport.kt:41:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:54:27 The corresponding parameter in the supertype 'DownloadStore' is named 'segments'. This may cause problems when calling this function with named arguments.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/InMemoryDownloadStore.kt:73:9 Expression is unused.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/OkHttpTransport.kt:139:17 Unused return value of 'runCatching'. It was coerced to 'Unit' due to a functional parameter type.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:246:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:450:49 Unnecessary non-null assertion (!!) on a non-null receiver of type 'DownloadResult.Failed'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:664:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/main/kotlin/com/fluxengine/engine/SegmentedDownloader.kt:665:13 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/BufferBenchmarkTest.kt:70:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/HttpTransportContractTest.kt:49:9 Unused return value of 'runCatching'.
-w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/HttpTransportContractTest.kt:140:13 Unused return value of 'runCatching'.
 
 ```
 
@@ -210,6 +194,27 @@ curl: (22) The requested URL returned error: 404
     <lastUpdated>20261001092658</lastUpdated>
   </versioning>
 </metadata>
+== androidx.fragment fragment (checkpoint G, §03) ==
+      <version>1.8.0</version>
+      <version>1.8.1</version>
+      <version>1.8.2</version>
+      <version>1.8.3</version>
+      <version>1.8.4</version>
+      <version>1.8.5</version>
+      <version>1.8.6</version>
+      <version>1.8.7</version>
+      <version>1.8.8</version>
+      <version>1.8.9</version>
+      <version>1.9.0-alpha01</version>
+      <version>1.9.0-alpha02</version>
+      <version>1.9.0-rc01</version>
+      <version>1.9.0</version>
+      <version>1.9.1</version>
+      <version>1.9.2</version>
+    </versions>
+    <lastUpdated>20261216170010</lastUpdated>
+  </versioning>
+</metadata>
 == org.chromium.net cronet-bundled (google maven) ==
 <?xml version='1.0' encoding='UTF-8'?>
 <metadata>
@@ -232,9 +237,9 @@ curl: (22) The requested URL returned error: 404
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1516 workers=1
-parallelMs=364 workers=4 probeWindow=1048576
-speedup=4.16x
+serialMs=1530 workers=1
+parallelMs=360 workers=4 probeWindow=1048576
+speedup=4.25x
 ```
 
 ## Buffer benchmark (§10)
@@ -243,12 +248,12 @@ speedup=4.16x
 # path: chunk copy + SHA-256 update (per buffer fill)
 # runner: GitHub Actions (noisy — indicative)
 size_kB	MiB_per_s
-16	1657.9
-32	1645.4
-64	1625.8
-128	1638.4
-256	1585.5
-512	1643.0
-chosen=64kB (1625.8 MiB/s)
-best=16kB (1657.9 MiB/s)
+16	1316.4
+32	1306.4
+64	1305.7
+128	1304.0
+256	1305.2
+512	1302.8
+chosen=64kB (1305.7 MiB/s)
+best=16kB (1316.4 MiB/s)
 ```
