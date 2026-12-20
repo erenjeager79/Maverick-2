@@ -1,13 +1,10 @@
-# CI Report — 63b62e1f
+# CI Report — 327824e4
 
 **Status:** `BUILD_FAILURE`
 
 ## Engine unit tests (JUnit XML)
 ```
-tests=139 failures=2 errors=0 skipped=0
-failed:
-  - com.fluxengine.engine.CronetBodyStreamTest#read returns -1 after end
-  - com.fluxengine.engine.CronetBodyStreamTest#multi-thread producer consumer preserves byte stream
+tests=139 failures=0 errors=0 skipped=0
 ```
 
 ## APK
@@ -15,21 +12,13 @@ failed:
 
 ## lint.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:79:31 Assignment type mismatch: actual type is 'Boolean', but 'Int' was expected.
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:80:21 Operator '==' cannot be applied to 'Boolean' and 'Int'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:250:14 Unresolved reference 'setRequestHeaders' on receiver of type 'UrlRequest.Builder'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:253:35 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:283:16 'Class' is prohibited here.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:330:2 Syntax error: Missing '}.
 
 ```
 
 ## build.log — root error
 ```
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:79:31 Assignment type mismatch: actual type is 'Boolean', but 'Int' was expected.
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/FluxApp.kt:80:21 Operator '==' cannot be applied to 'Boolean' and 'Int'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:250:14 Unresolved reference 'setRequestHeaders' on receiver of type 'UrlRequest.Builder'.
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:253:35 Cannot infer type for type parameter 'R'. Specify it explicitly.
-e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:283:16 'Class' is prohibited here.
+e: file:///home/runner/work/Maverick-2/Maverick-2/app/src/main/java/com/fluxengine/app/transport/CronetTransport.kt:330:2 Syntax error: Missing '}.
 
 ```
 
@@ -48,25 +37,6 @@ w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/flu
 w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/HttpTransportContractTest.kt:49:9 Unused return value of 'runCatching'.
 w: file:///home/runner/work/Maverick-2/Maverick-2/engine/src/test/kotlin/com/fluxengine/engine/HttpTransportContractTest.kt:140:13 Unused return value of 'runCatching'.
 
-```
-
-## Test failure details
-```
-CronetBodyStreamTest > read returns -1 after end FAILED
-    java.io.IOException: read timed out after 30000ms
-        at com.fluxengine.engine.CronetBodyStream.read(CronetBodyStream.kt:99)
-        at com.fluxengine.engine.CronetBodyStream.read(CronetBodyStream.kt:82)
-        at com.fluxengine.engine.CronetBodyStreamTest.read returns -1 after end(CronetBodyStreamTest.kt:41)
----
-CronetBodyStreamTest > multi-thread producer consumer preserves byte stream FAILED
-    array lengths differed, expected.length=199400 actual.length=247256; arrays first differed at element [199400]; expected:<end of array> but was:<0>
-        at app//org.junit.internal.ComparisonCriteria.arrayEquals(ComparisonCriteria.java:89)
-        at app//org.junit.internal.ComparisonCriteria.arrayEquals(ComparisonCriteria.java:28)
-        at app//org.junit.Assert.internalArrayEquals(Assert.java:534)
-        at app//org.junit.Assert.assertArrayEquals(Assert.java:343)
-        at app//org.junit.Assert.assertArrayEquals(Assert.java:354)
-        at app//com.fluxengine.engine.CronetBodyStreamTest.multi-thread producer consumer preserves byte stream(CronetBodyStreamTest.kt:151)
----
 ```
 
 ## Dependency probe (official maven metadata)
@@ -235,9 +205,9 @@ curl: (22) The requested URL returned error: 404
 ```
 == Checkpoint C: segmented vs single-stream (throttled) ==
 payloadBytes=4194304 throttle=262144B/100ms
-serialMs=1519 workers=1
-parallelMs=366 workers=4 probeWindow=1048576
-speedup=4.15x
+serialMs=1516 workers=1
+parallelMs=364 workers=4 probeWindow=1048576
+speedup=4.16x
 ```
 
 ## Buffer benchmark (§10)
@@ -246,12 +216,12 @@ speedup=4.15x
 # path: chunk copy + SHA-256 update (per buffer fill)
 # runner: GitHub Actions (noisy — indicative)
 size_kB	MiB_per_s
-16	1259.7
-32	1270.1
-64	1259.8
-128	1263.9
-256	1251.1
-512	1240.3
-chosen=64kB (1259.8 MiB/s)
-best=32kB (1270.1 MiB/s)
+16	1462.3
+32	1458.0
+64	1456.4
+128	1454.7
+256	1454.3
+512	1427.9
+chosen=64kB (1456.4 MiB/s)
+best=16kB (1462.3 MiB/s)
 ```
